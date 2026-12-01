@@ -30,11 +30,29 @@ interface Props {
   initialSessionId?: string;
 }
 
-type Phase = "creating" | "liveness" | "selfie" | "polling" | "passed" | "failed";
+type Phase = "creating" | "liveness" | "selfie" | "polling" | "passed" | "failed" | "attempt_failed";
 
 const MAX_ATTEMPTS = 3;
 const POLL_INTERVAL_MS = 3000;
 const POLL_TIMEOUT_MS = 90_000;
+
+// Map the sidecar/Node failure_reason (and terminal status) to user-facing copy.
+// The backend already returns these on a FAILED result; we were discarding them.
+const FRIENDLY_FAILURE: Record<string, string> = {
+  FACE_NO_MATCH: "Your selfie didn’t match your ID photo. Make sure your face is clearly visible and well-lit.",
+  DOCUMENT_FACE_NOT_FOUND: "We couldn’t clearly detect a face. Use good lighting and keep your whole face in the frame.",
+  LIVENESS_TIMEOUT: "The liveness check didn’t finish in time.",
+  LIVENESS_REPLAY_DETECTED: "The liveness check couldn’t be verified. Please try again.",
+  INCONCLUSIVE: "We couldn’t confirm the result.",
+  INTERNAL_ERROR: "Something went wrong on our side.",
+};
+
+function friendlyFailure(status: string, reason: string | null): string {
+  if (reason && FRIENDLY_FAILURE[reason]) return FRIENDLY_FAILURE[reason];
+  if (status === "EXPIRED") return "This verification session expired.";
+  if (status === "ERROR") return "Something went wrong on our side.";
+  return "We couldn’t verify your identity.";
+}
 
 export default function BiometricStep({ token, onComplete, onFailed, supportWaNumber, initialSessionId }: Props) {
   const [phase, setPhase] = useState<Phase>(initialSessionId ? "liveness" : "creating");
@@ -43,8 +61,10 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
   const attemptsRef = useRef(1);
   const createdForAttempt = useRef(0);
 
-  // Record a failure: retry (new session) until the attempt budget is spent,
-  // then fail terminally.
+  // Record a failure. When attempts remain, surface it and WAIT for the user to
+  // tap "Try again" — we must never silently restart a new session (that looked
+  // to the user like an unexplained loop). Once the attempt budget is spent, fail
+  // terminally and hand off to the contact-support screen.
   const registerFailure = useCallback(
     (msg: string) => {
       setErrMsg(msg);
@@ -52,12 +72,18 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
         setPhase("failed");
         onFailed();
       } else {
-        attemptsRef.current += 1;
-        setPhase("creating");
+        setPhase("attempt_failed");
       }
     },
     [onFailed],
   );
+
+  // User-initiated retry: spend one attempt and create a fresh session.
+  const retry = useCallback(() => {
+    attemptsRef.current += 1;
+    setErrMsg(null);
+    setPhase("creating");
+  }, []);
 
   // Create a session whenever we (re)enter "creating". Guarded so it runs once
   // per attempt even if the effect re-fires.
@@ -120,7 +146,7 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
             onComplete(sessionId);
           } else if (TERMINAL_STATUSES.has(r.status)) {
             stop();
-            registerFailure("Verification unsuccessful.");
+            registerFailure(friendlyFailure(r.status, r.failureReason));
           }
           // otherwise still in progress — keep polling
         } catch {
@@ -137,6 +163,29 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
       stop();
     };
   }, [phase, sessionId, token, onComplete, registerFailure]);
+
+  if (phase === "attempt_failed") {
+    const triesLeft = MAX_ATTEMPTS - attemptsRef.current;
+    return (
+      <div className="text-center py-6 space-y-4">
+        <div className="text-4xl">🙁</div>
+        <h3 className="text-[17px] font-semibold text-[#1a1a2e]">Verification didn’t pass</h3>
+        <p className="text-[13px] text-gray-500 leading-relaxed">
+          {errMsg || "We couldn’t verify your identity."}
+        </p>
+        <p className="text-[12px] text-gray-400">
+          Attempt {attemptsRef.current} of {MAX_ATTEMPTS} · {triesLeft} {triesLeft === 1 ? "try" : "tries"} left
+        </p>
+        <button
+          type="button"
+          onClick={retry}
+          className="inline-block w-full bg-indigo-500 hover:bg-indigo-600 text-white text-[15px] font-semibold rounded-xl py-3.5 text-center transition-colors"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
 
   if (phase === "failed") {
     const waLink = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent("I need help with identity verification.")}`;

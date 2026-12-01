@@ -172,7 +172,10 @@ export default function KycWizard({
             ) : null}
             <label className="block w-full px-3.5 py-4 border-[1.5px] border-dashed border-gray-300 rounded-xl bg-gray-50 text-[14px] text-gray-500 hover:bg-gray-100 transition-colors text-center cursor-pointer">
               {docFile ? "Choose a different file" : "Tap to take a photo or upload"}
-              <input type="file" className="hidden" accept="image/jpeg,image/png,application/pdf" capture="user"
+              {/* No `capture` attr: let the user pick camera OR photo library OR a
+                  file. Forcing `capture="user"` opened the front camera only and
+                  hid the gallery/file option (and PDFs can't be captured at all). */}
+              <input type="file" className="hidden" accept="image/jpeg,image/png,application/pdf"
                 onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
             </label>
           </div>
