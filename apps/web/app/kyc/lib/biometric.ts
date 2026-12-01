@@ -142,6 +142,24 @@ export async function createSession(token: string): Promise<CreateSessionResult>
   return { sessionId: data.sessionId, expiresAt: data.expiresAt ?? null, status: data.status ?? "CREATED" };
 }
 
+/**
+ * Upload the Tier-1 ID document (multipart) to the Node API, which stores it in
+ * B2 and records it on the user. Returns the stored URL. The browser does not set
+ * Content-Type — the browser adds the multipart boundary itself.
+ */
+export async function uploadDocument(token: string, file: File, docType: string): Promise<{ url: string }> {
+  const fd = new FormData();
+  fd.append("token", token);
+  fd.append("docType", docType);
+  fd.append("document", file);
+  const res = await fetch(`${API_BASE}/kyc/document`, { method: "POST", body: fd });
+  const data = (await res.json()) as { success?: boolean; url?: string; message?: string };
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || `Document upload failed (${res.status}).`);
+  }
+  return { url: data.url || "" };
+}
+
 export async function enqueueVerification(token: string, sessionId: string): Promise<void> {
   const res = await fetch(
     `${API_BASE}/kyc/biometric/session/${encodeURIComponent(sessionId)}/enqueue`,

@@ -483,6 +483,7 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
   return (
     <KycWizard
       token={token}
+      countryCode={countryCode}
       supportWaNumber={WA_BUSINESS_NUMBER}
       formFields={formFields}
       validateStep1={validateStep1}
@@ -658,6 +659,7 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
   return (
     <KycWizard
       token={token}
+      countryCode={countryCode}
       supportWaNumber={WA_BUSINESS_NUMBER}
       formFields={formFields}
       validateStep1={validateStep1}
