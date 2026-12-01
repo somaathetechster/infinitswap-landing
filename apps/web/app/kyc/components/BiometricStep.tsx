@@ -22,6 +22,12 @@ interface Props {
   onComplete: (sessionId: string) => void;
   onFailed: () => void;
   supportWaNumber: string;
+  /**
+   * When provided (deep-link entry), the session already exists server-side —
+   * skip creation and start at the liveness step with this id. A retry still
+   * creates a fresh session via the Node API using the (still-valid) token.
+   */
+  initialSessionId?: string;
 }
 
 type Phase = "creating" | "liveness" | "selfie" | "polling" | "passed" | "failed";
@@ -30,9 +36,9 @@ const MAX_ATTEMPTS = 3;
 const POLL_INTERVAL_MS = 3000;
 const POLL_TIMEOUT_MS = 90_000;
 
-export default function BiometricStep({ token, onComplete, onFailed, supportWaNumber }: Props) {
-  const [phase, setPhase] = useState<Phase>("creating");
-  const [sessionId, setSessionId] = useState("");
+export default function BiometricStep({ token, onComplete, onFailed, supportWaNumber, initialSessionId }: Props) {
+  const [phase, setPhase] = useState<Phase>(initialSessionId ? "liveness" : "creating");
+  const [sessionId, setSessionId] = useState(initialSessionId ?? "");
   const [errMsg, setErrMsg] = useState<string | null>(null);
   const attemptsRef = useRef(1);
   const createdForAttempt = useRef(0);
