@@ -13,6 +13,13 @@ try {
   // UI (LivenessChallenge), not silently papered over by a bad CSP entry.
 }
 
+// NEXT_PUBLIC_BIOMETRIC_GRACE_DEADLINE (Phase 5): ISO date the biometric grace
+// window closes, for a client-side "verify by <date>" banner. NEXT_PUBLIC_* vars
+// are inlined into the browser bundle by Next automatically — no plumbing here is
+// required; the landing team reads process.env.NEXT_PUBLIC_BIOMETRIC_GRACE_DEADLINE
+// directly in a client component. Documented here so the var has a home. Set it
+// in the Vercel project env (a redeploy is needed for a new value to take effect).
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
