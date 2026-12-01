@@ -95,14 +95,14 @@ export default function SelfieCapture({ sessionId, onCapture, onError }: Props) 
       <div className="relative w-full aspect-[4/3] bg-black rounded-xl overflow-hidden">
         {state === "captured" || state === "uploading" ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={stillUrl} alt="Selfie preview" className="w-full h-full object-cover" style={{ transform: "scaleX(-1)" }} />
+          <img src={stillUrl} alt="Selfie preview" className="w-full h-full object-contain" style={{ transform: "scaleX(-1)" }} />
         ) : (
           <video
             ref={videoRef}
             muted
             playsInline
             autoPlay
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
             style={{ transform: "scaleX(-1)" }}
           />
         )}
