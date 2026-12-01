@@ -15,10 +15,17 @@
  *    is now type="password" by default with a "Show"/"Hide" toggle so users
  *    can still verify what they typed before submitting, but the number
  *    isn't rendered in plaintext on-screen (or in a screenshot) by default.
+ *
+ * ✅ NEW [BIOMETRIC-WIZARD] (Phase 3): both Tier-1 forms (Numeric + Document)
+ *    are wrapped in a 3-step wizard — Personal Info → Identity Verification
+ *    (biometric liveness + selfie) → Review & Submit. The existing form fields,
+ *    validation, and submit endpoints are unchanged; the only submit-payload
+ *    change is appending biometricSessionId. Tier 2 (address) is unchanged.
  */
 
 import { useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import KycWizard from "./components/KycWizard";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -271,6 +278,21 @@ function ErrorScreen({ message }: { message: string }) {
   );
 }
 
+/** Read-only row for the wizard's Review step. */
+function ReviewRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between gap-3 py-2 border-b border-gray-100 last:border-0">
+      <span className="text-[13px] text-gray-400">{label}</span>
+      <span className="text-[13px] text-gray-800 font-medium text-right break-all">{value}</span>
+    </div>
+  );
+}
+
+function maskIdForReview(idNumber: string): string {
+  const v = idNumber.trim();
+  return v.length > 4 ? `${"•".repeat(Math.max(0, v.length - 4))}${v.slice(-4)}` : v;
+}
+
 function Tier1Form({ token, countryCode }: { token: string; countryCode: string }) {
   return countryCode === "UG" || countryCode === "RW"
     ? <DocumentTier1Form token={token} countryCode={countryCode} />
@@ -295,14 +317,20 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
 
   const selectedHint = idTypes.find(t => t.value === docType)?.hint ?? "";
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (state === "submitting") return;
-    if (!docType) { setError("Please select an ID type."); return; }
-
+  // Step-1 validation (same conditions as the original submit button).
+  const validateStep1 = (): string | null => {
+    if (!firstName.trim() || !lastName.trim()) return "Please enter your first and last name.";
+    if (!docType) return "Please select an ID type.";
     const clientError = validateIdClientSide(docType, idNumber);
-    if (clientError) { setError(clientError); return; }
+    if (clientError) return clientError;
+    if (docType === "NIDA" && countryCode === "TZ" && !issueDate.trim())
+      return "Please enter your ID issue date.";
+    return null;
+  };
 
+  // Final submit (step 3). Identical to the original call, plus biometricSessionId.
+  const submit = async (biometricSessionId: string) => {
+    if (state === "submitting") return;
     setState("submitting");
     setError("");
 
@@ -315,6 +343,7 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
       idNumber:   idNumber.trim(),
       issueDate:  issueDate.trim(),
       devicePayload,
+      biometricSessionId,
     });
 
     try {
@@ -342,8 +371,8 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
 
   const limits = TIER_LIMITS[1];
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+  const formFields = (
+    <div className="space-y-4">
       <div>
         <span className="inline-block bg-blue-50 border border-blue-200 text-blue-700 text-[12px] font-semibold rounded-md px-2.5 py-1 mb-3">
           Tier 1 Upgrade · {config!.label}
@@ -435,25 +464,33 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
         </div>
       )}
 
-      {error && (
-        <p className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">
-          ⚠️ {error}
-        </p>
-      )}
-
-      <button type="submit" disabled={state === "submitting"}
-        className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 disabled:cursor-not-allowed text-white font-semibold text-[16px] rounded-xl py-3.5 transition-colors mt-1">
-        {state === "submitting" ? "Verifying…" : "Verify My Identity"}
-      </button>
-
-      {state === "submitting" && (
-        <p className="text-[12px] text-gray-400 text-center animate-pulse">
-          Checking your ID with government database…
-        </p>
-      )}
-
       <p className="text-[12px] text-gray-400 text-center">🔐 256-bit encrypted · ID not stored after verification</p>
-    </form>
+    </div>
+  );
+
+  const review = (
+    <div>
+      <h3 className="text-[16px] font-semibold text-[#1a1a2e] mb-3">Review your details</h3>
+      <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-2">
+        <ReviewRow label="Name" value={`${firstName.trim()} ${lastName.trim()}`} />
+        <ReviewRow label="ID Type" value={idTypes.find(t => t.value === docType)?.label ?? docType} />
+        <ReviewRow label="ID Number" value={maskIdForReview(idNumber)} />
+        {issueDate && <ReviewRow label="Issue Date" value={issueDate} />}
+      </div>
+    </div>
+  );
+
+  return (
+    <KycWizard
+      token={token}
+      supportWaNumber={WA_BUSINESS_NUMBER}
+      formFields={formFields}
+      validateStep1={validateStep1}
+      review={review}
+      onSubmit={(sid) => void submit(sid)}
+      submitting={state === "submitting"}
+      submitError={error}
+    />
   );
 }
 
@@ -500,29 +537,20 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
     setError("");
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Step-1 validation (same conditions as the original submit button).
+  const validateStep1 = (): string | null => {
+    if (!firstName.trim() || !lastName.trim()) return "Please enter your first and last name.";
+    if (!docType) return "Please select a document type.";
+    if (!selectedFile) return "Please upload a document image.";
+    if (!['image/jpeg', 'image/png'].includes(selectedFile.type)) return "Please select a JPG or PNG image.";
+    if (selectedFile.size > 5 * 1024 * 1024) return "Image too large. Maximum size is 5 MB.";
+    return null;
+  };
+
+  // Final submit (step 3). Identical to the original call, plus biometricSessionId.
+  const submit = async (biometricSessionId: string) => {
     if (state === "submitting") return;
-    if (!firstName.trim() || !lastName.trim()) {
-      setError("Please enter your first and last name.");
-      return;
-    }
-    if (!docType) {
-      setError("Please select a document type.");
-      return;
-    }
-    if (!selectedFile) {
-      setError("Please upload a document image.");
-      return;
-    }
-    if (!['image/jpeg', 'image/png'].includes(selectedFile.type)) {
-      setError("Please select a JPG or PNG image.");
-      return;
-    }
-    if (selectedFile.size > 5 * 1024 * 1024) {
-      setError("Image too large. Maximum size is 5 MB.");
-      return;
-    }
+    if (!selectedFile) { setError("Please upload a document image."); return; }
 
     setState("submitting");
     setError("");
@@ -532,6 +560,7 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
     formData.append("lastName", lastName.trim());
     formData.append("docType", docType);
     formData.append("document", selectedFile);
+    formData.append("biometricSessionId", biometricSessionId);
 
     try {
       const res = await fetch(`${API_BASE}/api/kyc/submit-document`, {
@@ -555,8 +584,8 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
   if (underReview) return <UnderReviewScreen waLink={waLink} />;
   if (state === "success") return <SuccessScreen message="Your identity has been verified. Your Tier 1 limits are now active." waLink={waLink} />;
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+  const formFields = (
+    <div className="space-y-4">
       <div>
         <span className="inline-block bg-blue-50 border border-blue-200 text-blue-700 text-[12px] font-semibold rounded-md px-2.5 py-1 mb-3">
           Tier 1 Upgrade · {country.label}
@@ -608,11 +637,35 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
         <p className="text-[11px] text-gray-400 mt-1.5 pl-1">JPG or PNG only · maximum 5 MB</p>
       </div>
 
-      {error && <p className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">⚠️ {error}</p>}
-      <button type="submit" disabled={state === "submitting"} className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 disabled:cursor-not-allowed text-white font-semibold text-[16px] rounded-xl py-3.5 transition-colors mt-1">{state === "submitting" ? "Submitting…" : "Verify My Identity"}</button>
-      {state === "submitting" && <p className="text-[12px] text-gray-400 text-center animate-pulse">Uploading your document securely…</p>}
       <p className="text-[12px] text-gray-400 text-center">🔐 256-bit encrypted · Documents deleted after verification</p>
-    </form>
+    </div>
+  );
+
+  const review = (
+    <div>
+      <h3 className="text-[16px] font-semibold text-[#1a1a2e] mb-3">Review your details</h3>
+      <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 mb-3">
+        <ReviewRow label="Name" value={`${firstName.trim()} ${lastName.trim()}`} />
+        <ReviewRow label="Document" value={IMAGE_DOC_TYPES.find(t => t.value === docType)?.label ?? docType} />
+      </div>
+      {previewUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={previewUrl} alt="Selected document preview" className="w-full max-h-48 object-contain rounded-xl border border-gray-200 bg-gray-50" />
+      )}
+    </div>
+  );
+
+  return (
+    <KycWizard
+      token={token}
+      supportWaNumber={WA_BUSINESS_NUMBER}
+      formFields={formFields}
+      validateStep1={validateStep1}
+      review={review}
+      onSubmit={(sid) => void submit(sid)}
+      submitting={state === "submitting"}
+      submitError={error}
+    />
   );
 }
 function Tier2Form({ token, countryCode }: { token: string; countryCode: string }) {

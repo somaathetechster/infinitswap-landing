@@ -1,0 +1,184 @@
+/**
+ * apps/web/app/kyc/lib/biometric.ts
+ *
+ * Browser-side client for the biometric KYC flow, built against the COMMITTED
+ * contract (infinitswap/apps/biometric/API_CONTRACT.md), which differs from the
+ * original Phase 3 brief in two ways that matter here:
+ *   - the sidecar /challenges returns challenge TYPE STRINGS (not objects with
+ *     instruction text), so instruction copy lives client-side (below);
+ *   - the sidecar /verify and /selfie take BASE64 JSON, not multipart File[].
+ *
+ * Session lifecycle (create, enqueue, result) goes through the Node API; the
+ * heavy frame/selfie payloads go directly to the sidecar.
+ */
+
+const SIDECAR_URL = process.env.NEXT_PUBLIC_BIOMETRIC_SIDECAR_URL || "";
+const SIDECAR_KEY = process.env.NEXT_PUBLIC_BIOMETRIC_KEY || "";
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
+
+export function sidecarConfigured(): boolean {
+  return SIDECAR_URL.length > 0;
+}
+
+/** Terminal result statuses the browser stops polling on. */
+export const TERMINAL_STATUSES = new Set(["PASSED", "FAILED", "ERROR", "EXPIRED"]);
+
+/**
+ * Client-side instruction copy per challenge type. The committed sidecar returns
+ * only the type string, so the human-readable prompt is mapped here.
+ */
+const CHALLENGE_INSTRUCTIONS: Record<string, string> = {
+  TURN_LEFT: "Slowly turn your head to the left",
+  TURN_RIGHT: "Slowly turn your head to the right",
+  TURN_UP: "Gently tilt your head up",
+  TURN_DOWN: "Gently tilt your head down",
+  BLINK: "Blink slowly, twice",
+  HOLD_STILL: "Hold still and look at the camera",
+  RETURN_CENTER: "Face the camera straight on",
+};
+
+export function instructionFor(type: string): string {
+  return CHALLENGE_INSTRUCTIONS[type] ?? "Follow the on-screen prompt";
+}
+
+/** Convert a Blob to a raw base64 string (no data-URL prefix). */
+export function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const comma = result.indexOf(",");
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("Could not read captured image."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function sidecarHeaders(json: boolean): Record<string, string> {
+  const h: Record<string, string> = { "X-Biometric-Key": SIDECAR_KEY };
+  if (json) h["Content-Type"] = "application/json";
+  return h;
+}
+
+// ── Sidecar calls (direct) ───────────────────────────────────────────────────
+
+export interface ChallengeList {
+  challenge_sequence_id: string;
+  challenges: string[];
+}
+
+export async function getChallenges(sessionId: string): Promise<ChallengeList> {
+  const res = await fetch(
+    `${SIDECAR_URL}/biometric/session/${encodeURIComponent(sessionId)}/challenges`,
+    { headers: sidecarHeaders(false) },
+  );
+  if (!res.ok) throw new Error(`Could not load verification challenges (${res.status}).`);
+  const data = (await res.json()) as Partial<ChallengeList>;
+  return {
+    challenge_sequence_id: data.challenge_sequence_id ?? "",
+    challenges: Array.isArray(data.challenges) ? data.challenges : [],
+  };
+}
+
+export async function submitFrames(
+  sessionId: string,
+  challengeSequenceId: string,
+  framesB64: string[],
+): Promise<void> {
+  const res = await fetch(
+    `${SIDECAR_URL}/biometric/session/${encodeURIComponent(sessionId)}/verify`,
+    {
+      method: "POST",
+      headers: sidecarHeaders(true),
+      body: JSON.stringify({ challenge_sequence_id: challengeSequenceId, frames: framesB64 }),
+    },
+  );
+  if (!res.ok) throw new Error(`Liveness submission failed (${res.status}).`);
+}
+
+export async function submitSelfie(sessionId: string, selfieB64: string): Promise<void> {
+  const res = await fetch(
+    `${SIDECAR_URL}/biometric/session/${encodeURIComponent(sessionId)}/selfie`,
+    {
+      method: "POST",
+      headers: sidecarHeaders(true),
+      body: JSON.stringify({ selfie: selfieB64 }),
+    },
+  );
+  if (!res.ok) throw new Error(`Selfie submission failed (${res.status}).`);
+}
+
+// ── Node API calls (session lifecycle) ───────────────────────────────────────
+
+interface NodeEnvelope {
+  success?: boolean;
+  message?: string;
+  sessionId?: string;
+  expiresAt?: string | null;
+  status?: string;
+  faceMatchScore?: number | null;
+  spoofScore?: number | null;
+  failureReason?: string | null;
+  processedAt?: string | null;
+}
+
+export interface CreateSessionResult {
+  sessionId: string;
+  expiresAt: string | null;
+  status: string;
+}
+
+export async function createSession(token: string): Promise<CreateSessionResult> {
+  const res = await fetch(`${API_BASE}/kyc/biometric/session`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  const data = (await res.json()) as NodeEnvelope;
+  if (!res.ok || !data.success || !data.sessionId) {
+    throw new Error(data.message || `Could not start verification (${res.status}).`);
+  }
+  return { sessionId: data.sessionId, expiresAt: data.expiresAt ?? null, status: data.status ?? "CREATED" };
+}
+
+export async function enqueueVerification(token: string, sessionId: string): Promise<void> {
+  const res = await fetch(
+    `${API_BASE}/kyc/biometric/session/${encodeURIComponent(sessionId)}/enqueue`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    },
+  );
+  const data = (await res.json()) as NodeEnvelope;
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || `Could not queue verification (${res.status}).`);
+  }
+}
+
+export interface ResultData {
+  status: string;
+  faceMatchScore: number | null;
+  spoofScore: number | null;
+  failureReason: string | null;
+  processedAt: string | null;
+}
+
+export async function pollResult(token: string, sessionId: string): Promise<ResultData> {
+  const res = await fetch(
+    `${API_BASE}/kyc/biometric/session/${encodeURIComponent(sessionId)}/result?token=${encodeURIComponent(token)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  const data = (await res.json()) as NodeEnvelope;
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || `Could not read verification status (${res.status}).`);
+  }
+  return {
+    status: data.status ?? "ERROR",
+    faceMatchScore: data.faceMatchScore ?? null,
+    spoofScore: data.spoofScore ?? null,
+    failureReason: data.failureReason ?? null,
+    processedAt: data.processedAt ?? null,
+  };
+}
