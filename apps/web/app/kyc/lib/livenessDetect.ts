@@ -45,7 +45,7 @@ function eyeAspectRatio(lms: Pt[], idx: readonly [number, number, number, number
 
 export interface Metrics {
   ear: number;
-  yaw: number; // nose.x - eye-midpoint.x  (+right / -left in image coords)
+  yaw: number; // eye-midpoint.x - nose.x  (mirrored for the scaleX(-1) preview; +right = user's right)
   pitch: number; // nose.y - 0.5  (+down / -up)
   nose: Pt;
 }
@@ -55,7 +55,7 @@ export function computeMetrics(lms: Pt[]): Metrics {
   const nose = lms[NOSE_TIP]!;
   return {
     ear: Math.min(eyeAspectRatio(lms, LEFT_EYE), eyeAspectRatio(lms, RIGHT_EYE)),
-    yaw: nose.x - eyeMidX,
+    yaw: eyeMidX - nose.x, // mirrored to match the scaleX(-1) preview; MUST match liveness_service.py
     pitch: nose.y - 0.5,
     nose,
   };
