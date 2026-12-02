@@ -34,6 +34,13 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Serve the self-hosted MediaPipe wasm with the correct MIME so streaming
+        // compilation works under the global `X-Content-Type-Options: nosniff`
+        // (the browser won't sniff — it trusts this Content-Type).
+        source: "/mediapipe/wasm/:path*.wasm",
+        headers: [{ key: "Content-Type", value: "application/wasm" }],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Frame-Options",            value: "SAMEORIGIN" },

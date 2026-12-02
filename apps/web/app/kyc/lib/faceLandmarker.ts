@@ -9,16 +9,22 @@
  * It is not the liveness authority — the sidecar's evaluate_liveness re-checks
  * every submitted frame server-side.
  *
- * The wasm fileset and model are fetched from CDNs; the model is ~3MB and cached
- * by the browser after first load.
+ * The wasm fileset and model (~3MB) are SELF-HOSTED under apps/web/public/mediapipe
+ * and served same-origin. They were previously fetched from CDNs (jsdelivr +
+ * storage.googleapis.com), which the app's strict CSP (default-src/connect-src
+ * 'self') blocked — the load threw "Could not load the face model" and the
+ * liveness step died before submitting any frame. Serving them from 'self' is
+ * allowed by the CSP, needs no third-party network, and guarantees the wasm
+ * matches the installed @mediapipe/tasks-vision version exactly.
+ *
+ * On upgrading @mediapipe/tasks-vision, refresh these assets: copy wasm/ from
+ * node_modules/@mediapipe/tasks-vision/wasm and re-download face_landmarker.task.
  */
 
 import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 
-const TASKS_VERSION = "0.10.14";
-const WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`;
-const MODEL_URL =
-  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+const WASM_BASE = "/mediapipe/wasm";
+const MODEL_URL = "/mediapipe/face_landmarker.task";
 
 let landmarkerPromise: Promise<FaceLandmarker> | null = null;
 
