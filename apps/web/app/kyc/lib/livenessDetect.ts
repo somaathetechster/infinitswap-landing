@@ -23,8 +23,8 @@ const NOSE_TIP = 1;
 
 // Thresholds — must match liveness_service.py (_EAR_BLINK/_YAW_TURN/_PITCH_TURN).
 export const EAR_BLINK = 0.21;
-export const YAW_TURN = 0.06;
-export const PITCH_TURN = 0.04;
+export const YAW_TURN = 0.12;
+export const PITCH_TURN = 0.10;
 
 function dist(a: Pt, b: Pt): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
