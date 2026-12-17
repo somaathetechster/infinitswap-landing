@@ -15,11 +15,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import LivenessChallenge from "./LivenessChallenge";
 import SelfieCapture from "./SelfieCapture";
-import { createSession, enqueueVerification, pollResult, TERMINAL_STATUSES } from "../lib/biometric";
+import {
+  enqueueVerification,
+  exchangeCapture,
+  pollIdentityCheckResult,
+  pollResult,
+  TERMINAL_STATUSES,
+  type BiometricPrincipalType,
+} from "../lib/biometric";
 
 interface Props {
   token: string;
-  onComplete: (sessionId: string) => void;
+  onComplete: (sessionId: string, principalType: BiometricPrincipalType) => void;
   onFailed: () => void;
   supportWaNumber: string;
   /**
@@ -55,8 +62,11 @@ function friendlyFailure(status: string, reason: string | null): string {
 }
 
 export default function BiometricStep({ token, onComplete, onFailed, supportWaNumber, initialSessionId }: Props) {
-  const [phase, setPhase] = useState<Phase>(initialSessionId ? "liveness" : "creating");
-  const [sessionId, setSessionId] = useState(initialSessionId ?? "");
+  const [phase, setPhase] = useState<Phase>("creating");
+  const [sessionId, setSessionId] = useState("");
+  const [principalType, setPrincipalType] = useState<BiometricPrincipalType | null>(null);
+  const [identityReference, setIdentityReference] = useState<string | null>(null);
+  const [captureCredential, setCaptureCredential] = useState("");
   const [errMsg, setErrMsg] = useState<string | null>(null);
   const attemptsRef = useRef(1);
   const createdForAttempt = useRef(0);
@@ -68,14 +78,14 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
   const registerFailure = useCallback(
     (msg: string) => {
       setErrMsg(msg);
-      if (attemptsRef.current >= MAX_ATTEMPTS) {
+      if (principalType === "MERCHANT_DIRECTOR" || attemptsRef.current >= MAX_ATTEMPTS) {
         setPhase("failed");
         onFailed();
       } else {
         setPhase("attempt_failed");
       }
     },
-    [onFailed],
+    [onFailed, principalType],
   );
 
   // User-initiated retry: spend one attempt and create a fresh session.
@@ -95,9 +105,12 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
     let cancelled = false;
     (async () => {
       try {
-        const { sessionId: sid } = await createSession(token);
+        const context = await exchangeCapture(token, attemptsRef.current === 1 ? initialSessionId : undefined);
         if (cancelled) return;
-        setSessionId(sid);
+        setSessionId(context.sessionId);
+        setPrincipalType(context.principalType);
+        setIdentityReference(context.reference);
+        setCaptureCredential(context.capture.credential);
         setErrMsg(null);
         setPhase("liveness");
       } catch (err) {
@@ -108,11 +121,11 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
     return () => {
       cancelled = true;
     };
-  }, [phase, token, registerFailure]);
+  }, [phase, token, initialSessionId, registerFailure]);
 
   // Enqueue + poll once we reach "polling".
   useEffect(() => {
-    if (phase !== "polling" || !sessionId) return;
+    if (phase !== "polling" || !sessionId || !principalType) return;
     let cancelled = false;
     let timer: ReturnType<typeof setInterval> | null = null;
     const startedAt = Date.now();
@@ -123,11 +136,13 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
     };
 
     (async () => {
-      try {
-        await enqueueVerification(token, sessionId);
-      } catch (err) {
-        if (!cancelled) registerFailure(err instanceof Error ? err.message : "Could not queue verification.");
-        return;
+      if (principalType === "CUSTOMER_USER") {
+        try {
+          await enqueueVerification(token, sessionId);
+        } catch (err) {
+          if (!cancelled) registerFailure(err instanceof Error ? err.message : "Could not queue verification.");
+          return;
+        }
       }
 
       const tick = async () => {
@@ -138,12 +153,19 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
           return;
         }
         try {
-          const r = await pollResult(token, sessionId);
+          const r = principalType === "MERCHANT_DIRECTOR"
+            ? (identityReference ? await pollIdentityCheckResult(token, identityReference) : null)
+            : await pollResult(token, sessionId);
+          if (!r) {
+            stop();
+            registerFailure("Could not read verification status.");
+            return;
+          }
           if (cancelled) return;
           if (r.status === "PASSED") {
             stop();
             setPhase("passed");
-            onComplete(sessionId);
+            onComplete(sessionId, principalType);
           } else if (TERMINAL_STATUSES.has(r.status)) {
             stop();
             registerFailure(friendlyFailure(r.status, r.failureReason));
@@ -162,7 +184,7 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
       cancelled = true;
       stop();
     };
-  }, [phase, sessionId, token, onComplete, registerFailure]);
+  }, [phase, sessionId, token, principalType, identityReference, onComplete, registerFailure]);
 
   if (phase === "attempt_failed") {
     const triesLeft = MAX_ATTEMPTS - attemptsRef.current;
@@ -238,6 +260,7 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
         <LivenessChallenge
           key={sessionId}
           sessionId={sessionId}
+          captureCredential={captureCredential}
           onComplete={(passed) => (passed ? setPhase("selfie") : registerFailure("Liveness check did not pass."))}
           onError={(msg) => registerFailure(msg)}
         />
@@ -245,6 +268,7 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
         <SelfieCapture
           key={sessionId}
           sessionId={sessionId}
+          captureCredential={captureCredential}
           onCapture={() => setPhase("polling")}
           onError={(msg) => registerFailure(msg)}
         />

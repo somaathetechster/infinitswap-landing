@@ -20,6 +20,7 @@
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import BiometricStep from "../components/BiometricStep";
+import type { BiometricPrincipalType } from "../lib/biometric";
 
 // Infinitswap WhatsApp business number (same value as the main KYC page).
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -42,11 +43,11 @@ function DeepLinkInner() {
   const params = useSearchParams();
   const session = params.get("session") || "";
   const token = params.get("token") || "";
-  const [done, setDone] = useState(false);
+  const [doneFor, setDoneFor] = useState<BiometricPrincipalType | null>(null);
 
   const waLink = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent("I just completed my identity verification.")}`;
 
-  if (!session || !token) {
+  if (!token) {
     return (
       <Card>
         <div className="text-center py-6">
@@ -61,23 +62,34 @@ function DeepLinkInner() {
     );
   }
 
-  if (done) {
+  if (doneFor) {
     return (
       <Card>
         <div className="text-center py-6">
           <div className="text-5xl mb-4">✅</div>
-          <h3 className="text-[18px] font-semibold text-emerald-600 mb-2">Verification Complete</h3>
-          <p className="text-[14px] text-gray-500 mb-6 leading-relaxed">
-            Your identity has been verified. We&apos;ll confirm on WhatsApp and your account will be
-            activated shortly.
-          </p>
-          <a
-            href={waLink}
-            className="inline-block w-full bg-[#25D366] text-white text-[15px] font-semibold rounded-xl py-3.5 text-center hover:bg-[#1fba58] transition-colors"
-          >
-            Return to WhatsApp →
-          </a>
-          <p className="text-[12px] text-gray-400 mt-3">You can close this page after tapping above.</p>
+          <h3 className="text-[18px] font-semibold text-emerald-600 mb-2">
+            {doneFor === "MERCHANT_DIRECTOR" ? "Director verification submitted" : "Verification Complete"}
+          </h3>
+          {doneFor === "MERCHANT_DIRECTOR" ? (
+            <p className="text-[14px] text-gray-500 leading-relaxed">
+              Your identity check has been sent to the merchant platform. You can close this page and
+              return to the merchant dashboard to follow the review.
+            </p>
+          ) : (
+            <>
+              <p className="text-[14px] text-gray-500 mb-6 leading-relaxed">
+                Your identity has been verified. We&apos;ll confirm on WhatsApp and your account will be
+                activated shortly.
+              </p>
+              <a
+                href={waLink}
+                className="inline-block w-full bg-[#25D366] text-white text-[15px] font-semibold rounded-xl py-3.5 text-center hover:bg-[#1fba58] transition-colors"
+              >
+                Return to WhatsApp →
+              </a>
+              <p className="text-[12px] text-gray-400 mt-3">You can close this page after tapping above.</p>
+            </>
+          )}
         </div>
       </Card>
     );
@@ -90,7 +102,7 @@ function DeepLinkInner() {
         token={token}
         initialSessionId={session}
         supportWaNumber={WA_BUSINESS_NUMBER}
-        onComplete={() => setDone(true)}
+        onComplete={(_sessionId, principalType) => setDoneFor(principalType)}
         onFailed={() => {
           /* BiometricStep renders its own support-contact failure screen */
         }}

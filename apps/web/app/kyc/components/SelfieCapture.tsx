@@ -13,13 +13,14 @@ import { blobToBase64, submitSelfie } from "../lib/biometric";
 
 interface Props {
   sessionId: string;
+  captureCredential: string;
   onCapture: () => void;
   onError: (message: string) => void;
 }
 
 type State = "preview" | "captured" | "uploading" | "error";
 
-export default function SelfieCapture({ sessionId, onCapture, onError }: Props) {
+export default function SelfieCapture({ sessionId, captureCredential, onCapture, onError }: Props) {
   const { videoRef, error: camError, startCamera, stopCamera, captureFrame } = useCamera();
   const [state, setState] = useState<State>("preview");
   const [stillUrl, setStillUrl] = useState<string>("");
@@ -71,13 +72,13 @@ export default function SelfieCapture({ sessionId, onCapture, onError }: Props) 
     setLocalError(null);
     try {
       const b64 = await blobToBase64(blob);
-      await submitSelfie(sessionId, b64);
+      await submitSelfie(sessionId, b64, captureCredential);
       onCapture();
     } catch (err) {
       setLocalError(err instanceof Error ? err.message : "Could not upload your selfie.");
       setState("error");
     }
-  }, [sessionId, onCapture]);
+  }, [sessionId, captureCredential, onCapture]);
 
   if (camError && state === "preview") {
     return (

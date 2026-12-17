@@ -13,7 +13,6 @@
  */
 
 const SIDECAR_URL = process.env.NEXT_PUBLIC_BIOMETRIC_SIDECAR_URL || "";
-const SIDECAR_KEY = process.env.NEXT_PUBLIC_BIOMETRIC_KEY || "";
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
 
 export function sidecarConfigured(): boolean {
@@ -21,7 +20,17 @@ export function sidecarConfigured(): boolean {
 }
 
 /** Terminal result statuses the browser stops polling on. */
-export const TERMINAL_STATUSES = new Set(["PASSED", "FAILED", "ERROR", "EXPIRED"]);
+export const TERMINAL_STATUSES = new Set(["PASSED", "FAILED", "ERROR", "EXPIRED", "MANUAL_REVIEW_REQUIRED"]);
+
+export type BiometricPrincipalType = "CUSTOMER_USER" | "MERCHANT_DIRECTOR";
+
+export interface CaptureAccess {
+  baseUrl: string;
+  credential: string;
+  expiresAt: string;
+  scopes: string[];
+  authorization: "Bearer";
+}
 
 /**
  * Client-side instruction copy per challenge type. The committed sidecar returns
@@ -55,8 +64,8 @@ export function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-function sidecarHeaders(json: boolean): Record<string, string> {
-  const h: Record<string, string> = { "X-Biometric-Key": SIDECAR_KEY };
+function sidecarHeaders(json: boolean, credential: string): Record<string, string> {
+  const h: Record<string, string> = { Authorization: `Bearer ${credential}` };
   if (json) h["Content-Type"] = "application/json";
   return h;
 }
@@ -68,10 +77,10 @@ export interface ChallengeList {
   challenges: string[];
 }
 
-export async function getChallenges(sessionId: string): Promise<ChallengeList> {
+export async function getChallenges(sessionId: string, credential: string): Promise<ChallengeList> {
   const res = await fetch(
     `${SIDECAR_URL}/biometric/session/${encodeURIComponent(sessionId)}/challenges`,
-    { headers: sidecarHeaders(false) },
+    { headers: sidecarHeaders(false, credential) },
   );
   if (!res.ok) throw new Error(`Could not load verification challenges (${res.status}).`);
   const data = (await res.json()) as Partial<ChallengeList>;
@@ -85,24 +94,25 @@ export async function submitFrames(
   sessionId: string,
   challengeSequenceId: string,
   framesB64: string[],
+  credential: string,
 ): Promise<void> {
   const res = await fetch(
     `${SIDECAR_URL}/biometric/session/${encodeURIComponent(sessionId)}/verify`,
     {
       method: "POST",
-      headers: sidecarHeaders(true),
+      headers: sidecarHeaders(true, credential),
       body: JSON.stringify({ challenge_sequence_id: challengeSequenceId, frames: framesB64 }),
     },
   );
   if (!res.ok) throw new Error(`Liveness submission failed (${res.status}).`);
 }
 
-export async function submitSelfie(sessionId: string, selfieB64: string): Promise<void> {
+export async function submitSelfie(sessionId: string, selfieB64: string, credential: string): Promise<void> {
   const res = await fetch(
     `${SIDECAR_URL}/biometric/session/${encodeURIComponent(sessionId)}/selfie`,
     {
       method: "POST",
-      headers: sidecarHeaders(true),
+      headers: sidecarHeaders(true, credential),
       body: JSON.stringify({ selfie: selfieB64 }),
     },
   );
@@ -121,12 +131,20 @@ interface NodeEnvelope {
   spoofScore?: number | null;
   failureReason?: string | null;
   processedAt?: string | null;
+  reasonCode?: string | null;
+  completedAt?: string | null;
+  principalType?: BiometricPrincipalType;
+  reference?: string | null;
+  mode?: "FACE_MATCH" | "LIVENESS_ONLY";
+  capture?: CaptureAccess;
 }
 
 export interface CreateSessionResult {
   sessionId: string;
   expiresAt: string | null;
   status: string;
+  principalType: BiometricPrincipalType;
+  capture: CaptureAccess;
 }
 
 export async function createSession(token: string): Promise<CreateSessionResult> {
@@ -139,7 +157,44 @@ export async function createSession(token: string): Promise<CreateSessionResult>
   if (!res.ok || !data.success || !data.sessionId) {
     throw new Error(data.message || `Could not start verification (${res.status}).`);
   }
-  return { sessionId: data.sessionId, expiresAt: data.expiresAt ?? null, status: data.status ?? "CREATED" };
+  if (!data.capture) throw new Error("Capture authorization was not returned.");
+  return {
+    sessionId: data.sessionId,
+    expiresAt: data.expiresAt ?? null,
+    status: data.status ?? "CREATED",
+    principalType: data.principalType ?? "CUSTOMER_USER",
+    capture: data.capture,
+  };
+}
+
+export interface CaptureExchangeResult {
+  principalType: BiometricPrincipalType;
+  reference: string | null;
+  mode: "FACE_MATCH" | "LIVENESS_ONLY";
+  sessionId: string;
+  status: string;
+  capture: CaptureAccess;
+}
+
+/** Exchange a customer/merchant link token for a browser-scoped capture bearer. */
+export async function exchangeCapture(token: string, sessionId?: string): Promise<CaptureExchangeResult> {
+  const res = await fetch(`${API_BASE}/kyc/biometric/capture`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, ...(sessionId ? { sessionId } : {}) }),
+  });
+  const data = (await res.json()) as NodeEnvelope;
+  if (!res.ok || !data.success || !data.principalType || !data.sessionId || !data.capture) {
+    throw new Error(data.message || `Could not open verification (${res.status}).`);
+  }
+  return {
+    principalType: data.principalType,
+    reference: data.reference ?? null,
+    mode: data.mode ?? "LIVENESS_ONLY",
+    sessionId: data.sessionId,
+    status: data.status ?? "CREATED",
+    capture: data.capture,
+  };
 }
 
 /**
@@ -198,5 +253,23 @@ export async function pollResult(token: string, sessionId: string): Promise<Resu
     spoofScore: data.spoofScore ?? null,
     failureReason: data.failureReason ?? null,
     processedAt: data.processedAt ?? null,
+  };
+}
+
+export async function pollIdentityCheckResult(token: string, reference: string): Promise<ResultData> {
+  const res = await fetch(
+    `${API_BASE}/kyc/biometric/identity-check/${encodeURIComponent(reference)}/result?token=${encodeURIComponent(token)}`,
+    { headers: { Accept: "application/json" } },
+  );
+  const data = (await res.json()) as NodeEnvelope;
+  if (!res.ok || !data.success) {
+    throw new Error(data.message || `Could not read verification status (${res.status}).`);
+  }
+  return {
+    status: data.status ?? "ERROR",
+    faceMatchScore: null,
+    spoofScore: null,
+    failureReason: data.reasonCode ?? null,
+    processedAt: data.completedAt ?? null,
   };
 }

@@ -36,6 +36,7 @@ import {
 
 interface Props {
   sessionId: string;
+  captureCredential: string;
   onComplete: (passed: boolean) => void;
   onError: (message: string) => void;
 }
@@ -51,7 +52,7 @@ function metHint(challenge: string | undefined, met: boolean, faceVisible: boole
   return challenge ? instructionFor(challenge) : "Get ready…";
 }
 
-export default function LivenessChallenge({ sessionId, onComplete, onError }: Props) {
+export default function LivenessChallenge({ sessionId, captureCredential, onComplete, onError }: Props) {
   const { videoRef, error: camError, isReady, startCamera, stopCamera, captureFrame } = useCamera();
   const [phase, setPhase] = useState<Phase>("loading");
   const [challenges, setChallenges] = useState<ChallengeList | null>(null);
@@ -90,7 +91,7 @@ export default function LivenessChallenge({ sessionId, onComplete, onError }: Pr
       return;
     }
     try {
-      const list = await getChallenges(sessionId);
+      const list = await getChallenges(sessionId, captureCredential);
       if (list.challenges.length === 0) {
         onError("No verification challenges were issued. Please try again.");
         return;
@@ -103,7 +104,7 @@ export default function LivenessChallenge({ sessionId, onComplete, onError }: Pr
       setLocalError(err instanceof Error ? err.message : "Could not start verification.");
       setPhase("error");
     }
-  }, [sessionId, onError, startCamera]);
+  }, [sessionId, captureCredential, onError, startCamera]);
 
   useEffect(() => {
     void begin();
@@ -127,7 +128,7 @@ export default function LivenessChallenge({ sessionId, onComplete, onError }: Pr
       stopCamera();
       setPhase("submitting");
       try {
-        await submitFrames(sessionId, challenges.challenge_sequence_id, collectedRef.current);
+        await submitFrames(sessionId, challenges.challenge_sequence_id, collectedRef.current, captureCredential);
         onComplete(true);
       } catch (err) {
         setLocalError(err instanceof Error ? err.message : "Could not submit your verification.");
@@ -219,7 +220,7 @@ export default function LivenessChallenge({ sessionId, onComplete, onError }: Pr
       cancelled = true;
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [phase, isReady, challenges, videoRef, captureFrame, stopCamera, sessionId, onComplete]);
+  }, [phase, isReady, challenges, videoRef, captureFrame, stopCamera, sessionId, captureCredential, onComplete]);
 
   const total = challenges?.challenges.length ?? 0;
   const currentType = challenges?.challenges[currentIndex];
