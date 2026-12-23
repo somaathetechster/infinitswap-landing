@@ -135,7 +135,10 @@ interface NodeEnvelope {
   completedAt?: string | null;
   principalType?: BiometricPrincipalType;
   reference?: string | null;
-  mode?: "FACE_MATCH" | "LIVENESS_ONLY";
+  mode?: "FACE_MATCH" | "LIVENESS_ONLY" | "SELF_CAPTURE";
+  // Whether the capture UI must collect a fresh ID image before liveness. The
+  // engine owns this decision now (customers always; SELF_CAPTURE directors too).
+  requiresDocumentUpload?: boolean;
   capture?: CaptureAccess;
 }
 
@@ -145,6 +148,16 @@ export interface CreateSessionResult {
   status: string;
   principalType: BiometricPrincipalType;
   capture: CaptureAccess;
+}
+
+export class BiometricUploadError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "BiometricUploadError";
+    this.status = status;
+  }
 }
 
 export async function createSession(token: string): Promise<CreateSessionResult> {
@@ -170,7 +183,8 @@ export async function createSession(token: string): Promise<CreateSessionResult>
 export interface CaptureExchangeResult {
   principalType: BiometricPrincipalType;
   reference: string | null;
-  mode: "FACE_MATCH" | "LIVENESS_ONLY";
+  mode: "FACE_MATCH" | "LIVENESS_ONLY" | "SELF_CAPTURE";
+  requiresDocumentUpload: boolean;
   sessionId: string;
   status: string;
   capture: CaptureAccess;
@@ -191,6 +205,9 @@ export async function exchangeCapture(token: string, sessionId?: string): Promis
     principalType: data.principalType,
     reference: data.reference ?? null,
     mode: data.mode ?? "LIVENESS_ONLY",
+    // Back-compat: an engine that predates this field keeps the old behaviour —
+    // customers upload a fresh reference, directors go straight to liveness.
+    requiresDocumentUpload: data.requiresDocumentUpload ?? data.principalType === "CUSTOMER_USER",
     sessionId: data.sessionId,
     status: data.status ?? "CREATED",
     capture: data.capture,
@@ -213,6 +230,84 @@ export async function uploadDocument(token: string, file: File, docType: string)
     throw new Error(data.message || `Document upload failed (${res.status}).`);
   }
   return { url: data.url || "" };
+}
+
+/** Upload this biometric session's own face-match reference image. */
+export async function uploadBiometricReferenceDocument(
+  token: string,
+  sessionId: string,
+  file: File,
+): Promise<void> {
+  const fd = new FormData();
+  fd.append("token", token);
+  fd.append("document", file);
+  const res = await fetch(
+    `${API_BASE}/kyc/biometric/session/${encodeURIComponent(sessionId)}/document`,
+    { method: "POST", body: fd },
+  );
+  const data = (await res.json()) as { success?: boolean; message?: string };
+  if (!res.ok || !data.success) {
+    throw new BiometricUploadError(
+      data.message || `Could not upload your ID image (${res.status}).`,
+      res.status,
+    );
+  }
+}
+
+/**
+ * Upload a SELF_CAPTURE merchant-director session's fresh face-match reference
+ * image. The director twin of uploadBiometricReferenceDocument: it targets the
+ * identity-check reference endpoint (authenticated by the ic1 link token) rather
+ * than the customer session endpoint, and names the file for the director flow.
+ */
+export async function uploadIdentityCheckReferenceDocument(
+  token: string,
+  reference: string,
+  file: File,
+): Promise<void> {
+  const fd = new FormData();
+  fd.append("token", token);
+  fd.append("document", file, `director-id-${reference}.jpg`);
+  const res = await fetch(
+    `${API_BASE}/kyc/biometric/identity-check/${encodeURIComponent(reference)}/document`,
+    { method: "POST", body: fd },
+  );
+  const data = (await res.json()) as { success?: boolean; message?: string };
+  if (!res.ok || !data.success) {
+    throw new BiometricUploadError(
+      data.message || `Could not upload your ID image (${res.status}).`,
+      res.status,
+    );
+  }
+}
+
+/**
+ * Start another attempt for a SELF_CAPTURE director check. Resets the server-side
+ * sidecar session + row and returns a fresh capture context — the director twin of
+ * the customer retry (which re-creates a session via exchangeCapture).
+ */
+export async function restartIdentityCheckCapture(token: string, reference: string): Promise<CaptureExchangeResult> {
+  const res = await fetch(
+    `${API_BASE}/kyc/biometric/identity-check/${encodeURIComponent(reference)}/restart`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    },
+  );
+  const data = (await res.json()) as NodeEnvelope;
+  if (!res.ok || !data.success || !data.principalType || !data.sessionId || !data.capture) {
+    throw new Error(data.message || `Could not restart verification (${res.status}).`);
+  }
+  return {
+    principalType: data.principalType,
+    reference: data.reference ?? reference,
+    mode: data.mode ?? "SELF_CAPTURE",
+    requiresDocumentUpload: data.requiresDocumentUpload ?? true,
+    sessionId: data.sessionId,
+    status: data.status ?? "CREATED",
+    capture: data.capture,
+  };
 }
 
 export async function enqueueVerification(token: string, sessionId: string): Promise<void> {
