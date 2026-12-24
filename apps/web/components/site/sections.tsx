@@ -58,7 +58,7 @@ export function Intro() {
             <p>By link, from a dashboard or through our API.</p>
             <div className="row">
               <Cta to="open" tone="pink" />
-              <Cta to="docs" tone="alt" />
+              <Cta to="demo" tone="alt" />
             </div>
           </div>
           <a className="cue" href="#countries" data-flags="">

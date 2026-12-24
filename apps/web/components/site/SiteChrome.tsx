@@ -36,6 +36,11 @@ export function SiteNav({ current }: { current?: string }) {
           <a href={LINKS.login}>Merchant dashboard</a>
         </div>
       </details>
+      <span className="wide">
+        <Cta to="demo" tone="alt">
+          Book a merchant demo
+        </Cta>
+      </span>
       <SiteMenu pages={PAGES} current={current} />
     </header>
   );

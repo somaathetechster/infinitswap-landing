@@ -69,6 +69,7 @@ export default function SiteMenu({ pages, current }: { pages: { href: string; la
         <div className="row">
           <Cta to="whatsapp" />
           <Cta to="open" tone="pink" />
+          <Cta to="demo">Book a merchant demo</Cta>
         </div>
         <p>
           Sign in: <a href={LINKS.web}>Web chat</a> <a href={LINKS.login}>Merchant dashboard</a>
