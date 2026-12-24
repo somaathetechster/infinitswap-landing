@@ -42,6 +42,12 @@ interface Props {
    * director sessions continue directly to their existing liveness step.
    */
   initialSessionId?: string;
+  /**
+   * "web" when the portal was opened from web chat (origin=web in the page URL);
+   * forwarded on the session calls so the API can route the user back. Anything
+   * other than the exact "web" is dropped upstream and never reaches here.
+   */
+  origin?: "web";
 }
 
 type Phase = "creating" | "document" | "liveness" | "selfie" | "polling" | "passed" | "failed" | "attempt_failed";
@@ -68,7 +74,7 @@ function friendlyFailure(status: string, reason: string | null): string {
   return "We couldn’t verify your identity.";
 }
 
-export default function BiometricStep({ token, onComplete, onFailed, supportWaNumber, initialSessionId }: Props) {
+export default function BiometricStep({ token, onComplete, onFailed, supportWaNumber, initialSessionId, origin }: Props) {
   const [phase, setPhase] = useState<Phase>("creating");
   const [sessionId, setSessionId] = useState("");
   const [principalType, setPrincipalType] = useState<BiometricPrincipalType | null>(null);
@@ -180,8 +186,8 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
         // exchange normally — for customers that mints a brand-new session.
         const context =
           principalType === "MERCHANT_DIRECTOR" && attemptsRef.current > 1 && identityReference
-            ? await restartIdentityCheckCapture(token, identityReference)
-            : await exchangeCapture(token, attemptsRef.current === 1 ? initialSessionId : undefined);
+            ? await restartIdentityCheckCapture(token, identityReference, origin)
+            : await exchangeCapture(token, attemptsRef.current === 1 ? initialSessionId : undefined, origin);
         if (cancelled) return;
         setSessionId(context.sessionId);
         setPrincipalType(context.principalType);
@@ -201,7 +207,7 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
     return () => {
       cancelled = true;
     };
-  }, [phase, token, initialSessionId, registerFailure, principalType, identityReference]);
+  }, [phase, token, initialSessionId, registerFailure, principalType, identityReference, origin]);
 
   // Enqueue + poll once we reach "polling".
   useEffect(() => {

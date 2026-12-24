@@ -24,6 +24,8 @@
 import { useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import KycWizard from "./components/KycWizard";
+import { returnTarget } from "./lib/returnLink";
+import { forwardableOrigin } from "./lib/origin";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -237,13 +239,14 @@ function KycCard({ children }: { children: React.ReactNode }) {
 }
 
 function SuccessScreen({ message, waLink }: { message: string; waLink: string }) {
+  const ret = returnTarget(useSearchParams().get("origin"), waLink);
   return (
     <div className="text-center py-6">
       <div className="text-5xl mb-4">✅</div>
       <h3 className="text-[18px] font-semibold text-emerald-600 mb-2">Submitted Successfully</h3>
       <p className="text-[14px] text-gray-500 mb-6 leading-relaxed">{message}</p>
-      <a href={waLink} className="inline-block w-full bg-[#25D366] text-white text-[15px] font-semibold rounded-xl py-3.5 text-center hover:bg-[#1fba58] transition-colors">
-        Return to WhatsApp →
+      <a href={ret.href} className={ret.className}>
+        {ret.label}
       </a>
       <p className="text-[12px] text-gray-400 mt-3">You can close this page after tapping above.</p>
     </div>
@@ -251,6 +254,7 @@ function SuccessScreen({ message, waLink }: { message: string; waLink: string })
 }
 
 function UnderReviewScreen({ waLink }: { waLink: string }) {
+  const ret = returnTarget(useSearchParams().get("origin"), waLink);
   return (
     <div className="text-center py-6">
       <div className="text-5xl mb-4">⏳</div>
@@ -259,8 +263,8 @@ function UnderReviewScreen({ waLink }: { waLink: string }) {
         Your submission has been received and is being reviewed by our compliance team.
         You&apos;ll be notified on WhatsApp once complete — usually within a few hours.
       </p>
-      <a href={waLink} className="inline-block w-full bg-[#25D366] text-white text-[15px] font-semibold rounded-xl py-3.5 text-center hover:bg-[#1fba58] transition-colors">
-        Return to WhatsApp →
+      <a href={ret.href} className={ret.className}>
+        {ret.label}
       </a>
     </div>
   );
@@ -299,6 +303,7 @@ function Tier1Form({ token, countryCode }: { token: string; countryCode: string 
 
 function NumericTier1Form({ token, countryCode }: { token: string; countryCode: string }) {
   const waLink  = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent("I just completed my identity verification.")}`;
+  const origin  = forwardableOrigin(useSearchParams().get("origin"));
   const config  = COUNTRY_CONFIG[countryCode] ?? COUNTRY_CONFIG["NG"]!;
   const idTypes = config.tier1;
 
@@ -342,6 +347,7 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
       issueDate:  issueDate.trim(),
       devicePayload,
     });
+    if (origin) body.set("origin", origin);
 
     try {
       const res  = await fetch(`${API_BASE}/kyc/submit`, {
@@ -497,6 +503,7 @@ const IMAGE_DOC_TYPES = [
 
 function DocumentTier1Form({ token, countryCode }: { token: string; countryCode: string }) {
   const waLink = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent("I just completed my identity verification.")}`;
+  const origin = forwardableOrigin(useSearchParams().get("origin"));
   const country = COUNTRY_CONFIG[countryCode] ?? COUNTRY_CONFIG.UG!;
   const fileRef = useRef<HTMLInputElement>(null);
   const [firstName, setFirstName] = useState("");
@@ -555,6 +562,7 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
     formData.append("lastName", lastName.trim());
     formData.append("docType", docType);
     formData.append("document", selectedFile!);
+    if (origin) formData.append("origin", origin);
 
     try {
       const res = await fetch(`${API_BASE}/api/kyc/submit-document`, {
@@ -648,6 +656,7 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
 }
 function Tier2Form({ token, countryCode }: { token: string; countryCode: string }) {
   const waLink   = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent("I just submitted my proof of address.")}`;
+  const origin   = forwardableOrigin(useSearchParams().get("origin"));
   const config   = COUNTRY_CONFIG[countryCode] ?? COUNTRY_CONFIG["NG"]!;
   const docTypes = config.tier2;
 
@@ -679,6 +688,7 @@ function Tier2Form({ token, countryCode }: { token: string; countryCode: string 
     formData.append("docType",       docType);
     formData.append("document",      document);
     formData.append("devicePayload", devicePayload);
+    if (origin) formData.append("origin", origin);
 
     try {
       const res  = await fetch(`${API_BASE}/kyc/submit-address`, { method: "POST", body: formData });

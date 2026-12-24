@@ -160,11 +160,11 @@ export class BiometricUploadError extends Error {
   }
 }
 
-export async function createSession(token: string): Promise<CreateSessionResult> {
+export async function createSession(token: string, origin?: "web"): Promise<CreateSessionResult> {
   const res = await fetch(`${API_BASE}/kyc/biometric/session`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ token, ...(origin ? { origin } : {}) }),
   });
   const data = (await res.json()) as NodeEnvelope;
   if (!res.ok || !data.success || !data.sessionId) {
@@ -191,11 +191,11 @@ export interface CaptureExchangeResult {
 }
 
 /** Exchange a customer/merchant link token for a browser-scoped capture bearer. */
-export async function exchangeCapture(token: string, sessionId?: string): Promise<CaptureExchangeResult> {
+export async function exchangeCapture(token: string, sessionId?: string, origin?: "web"): Promise<CaptureExchangeResult> {
   const res = await fetch(`${API_BASE}/kyc/biometric/capture`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, ...(sessionId ? { sessionId } : {}) }),
+    body: JSON.stringify({ token, ...(sessionId ? { sessionId } : {}), ...(origin ? { origin } : {}) }),
   });
   const data = (await res.json()) as NodeEnvelope;
   if (!res.ok || !data.success || !data.principalType || !data.sessionId || !data.capture) {
@@ -219,11 +219,12 @@ export async function exchangeCapture(token: string, sessionId?: string): Promis
  * B2 and records it on the user. Returns the stored URL. The browser does not set
  * Content-Type — the browser adds the multipart boundary itself.
  */
-export async function uploadDocument(token: string, file: File, docType: string): Promise<{ url: string }> {
+export async function uploadDocument(token: string, file: File, docType: string, origin?: "web"): Promise<{ url: string }> {
   const fd = new FormData();
   fd.append("token", token);
   fd.append("docType", docType);
   fd.append("document", file);
+  if (origin) fd.append("origin", origin);
   const res = await fetch(`${API_BASE}/kyc/document`, { method: "POST", body: fd });
   const data = (await res.json()) as { success?: boolean; url?: string; message?: string };
   if (!res.ok || !data.success) {
@@ -286,13 +287,13 @@ export async function uploadIdentityCheckReferenceDocument(
  * sidecar session + row and returns a fresh capture context — the director twin of
  * the customer retry (which re-creates a session via exchangeCapture).
  */
-export async function restartIdentityCheckCapture(token: string, reference: string): Promise<CaptureExchangeResult> {
+export async function restartIdentityCheckCapture(token: string, reference: string, origin?: "web"): Promise<CaptureExchangeResult> {
   const res = await fetch(
     `${API_BASE}/kyc/biometric/identity-check/${encodeURIComponent(reference)}/restart`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify({ token, ...(origin ? { origin } : {}) }),
     },
   );
   const data = (await res.json()) as NodeEnvelope;

@@ -14,6 +14,7 @@
 
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { forwardableOrigin } from "../lib/origin";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -129,6 +130,7 @@ function AccountReadyScreen({ account, waLink }: { account: AccountDetails; waLi
 
 function BvnForm({ token }: { token: string }) {
   const waLink = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent("I just linked my BVN/NIN.")}`;
+  const origin = forwardableOrigin(useSearchParams().get("origin"));
 
   const [docType,  setDocType]  = useState("");
   const [idNumber, setIdNumber] = useState("");
@@ -155,6 +157,7 @@ function BvnForm({ token }: { token: string }) {
       docType,
       idNumber: idNumber.trim(),
     });
+    if (origin) body.set("origin", origin);
 
     try {
       const res  = await fetch(`${API_BASE}/kyc/submit-bvn`, {

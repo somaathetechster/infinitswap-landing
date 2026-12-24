@@ -21,6 +21,8 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import BiometricStep from "../components/BiometricStep";
 import type { BiometricPrincipalType } from "../lib/biometric";
+import { returnTarget } from "../lib/returnLink";
+import { forwardableOrigin } from "../lib/origin";
 
 // Infinitswap WhatsApp business number (same value as the main KYC page).
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -46,6 +48,7 @@ function DeepLinkInner() {
   const [doneFor, setDoneFor] = useState<BiometricPrincipalType | null>(null);
 
   const waLink = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent("I just completed my identity verification.")}`;
+  const ret = returnTarget(params.get("origin"), waLink);
 
   if (!token) {
     return (
@@ -81,11 +84,8 @@ function DeepLinkInner() {
                 Your identity has been verified. We&apos;ll confirm on WhatsApp and your account will be
                 activated shortly.
               </p>
-              <a
-                href={waLink}
-                className="inline-block w-full bg-[#25D366] text-white text-[15px] font-semibold rounded-xl py-3.5 text-center hover:bg-[#1fba58] transition-colors"
-              >
-                Return to WhatsApp →
+              <a href={ret.href} className={ret.className}>
+                {ret.label}
               </a>
               <p className="text-[12px] text-gray-400 mt-3">You can close this page after tapping above.</p>
             </>
@@ -101,6 +101,7 @@ function DeepLinkInner() {
       <BiometricStep
         token={token}
         initialSessionId={session}
+        origin={forwardableOrigin(params.get("origin"))}
         supportWaNumber={WA_BUSINESS_NUMBER}
         onComplete={(_sessionId, principalType) => setDoneFor(principalType)}
         onFailed={() => {
