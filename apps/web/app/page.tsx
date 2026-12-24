@@ -1,20 +1,50 @@
-import Nav from "../components/Nav";
-import Hero from "../components/Hero";
-import TrustBar from "../components/TrustBar";
-import Features from "../components/Features";
-import ChatDemo from "../components/ChatDemo";
-import HowItWorks from "../components/HowItWorks";
-import CreditAlerts from "../components/CreditAlerts";
-import CountriesSection from "../components/CountriesSection";
-import TrustSafety from "../components/TrustSafety";
-import FAQ from "../components/FAQ";
-import FinalCTA from "../components/FinalCTA";
-import Footer from "../components/Footer";
+import type { Metadata } from 'next';
+import SitePage from '../components/site/SitePage';
+import {
+  Afternoon,
+  Close,
+  Developers,
+  Evening,
+  Intro,
+  Itemised,
+  Late,
+  Midday,
+  Morning,
+  Night,
+} from '../components/site/sections';
+
+export const metadata: Metadata = {
+  title: { absolute: 'Infinitswap | Pay and get paid across seven African countries' },
+  description:
+    'Send money, cash out USDT and pay bills by chatting on WhatsApp or the web. Collect with payment links, a dashboard or one API. Live in Nigeria, Ghana, Kenya and more.',
+  alternates: { canonical: '/' },
+};
+
+const company = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Infinitswap',
+  legalName: 'Infinitswap Technologies Limited',
+  url: 'https://www.infinitswap.ai',
+  logo: 'https://www.infinitswap.ai/site/mark.png',
+  email: 'support@infinitswap.ai',
+  sameAs: ['https://x.com/infinitswap', 'https://www.instagram.com/chatwithinfinitswapai/'],
+};
 
 export default function Home() {
   return (
-    <div id="top" className="min-h-screen overflow-hidden bg-[#F9F7FF] text-[#0F0A1E]">
-      <Nav /><main><Hero /><TrustBar /><Features /><ChatDemo /><HowItWorks /><CreditAlerts /><CountriesSection /><TrustSafety /><FAQ /><FinalCTA /></main><Footer />
-    </div>
+    <SitePage>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(company) }} />
+      <Intro />
+      <Morning />
+      <Midday />
+      <Afternoon />
+      <Itemised />
+      <Developers />
+      <Evening />
+      <Night />
+      <Late page="home" />
+      <Close />
+    </SitePage>
   );
 }

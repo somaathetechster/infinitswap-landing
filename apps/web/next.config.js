@@ -31,6 +31,14 @@ const nextConfig = {
     ],
   },
 
+  // Pages from the previous site. Temporary (307) on purpose, so they can come back.
+  async redirects() {
+    return [
+      ...["/pay", "/protocol", "/savings", "/rewards"].map((source) => ({ source, destination: "/personal", permanent: false })),
+      { source: "/network", destination: "/#countries", permanent: false },
+    ];
+  },
+
   async headers() {
     return [
       {

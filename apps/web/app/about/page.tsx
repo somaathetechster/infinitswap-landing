@@ -1,7 +1,8 @@
 import { LegalShell, LegalSection, ContactCard, type TocItem } from "../../components/LegalShell";
 
 export const metadata = {
-  title: "About Us | Infinitswap",
+  alternates: { canonical: "/about" },
+  title: "About us",
   description:
     "Infinitswap Technologies is an AI-powered payments platform that lets people send money, pay bills and get paid through a conversation — no app required.",
 };
@@ -54,7 +55,7 @@ export default function AboutPage() {
 
       <LegalSection id="legal-entity" title="Legal entity" tone="highlight">
         <p>
-          Infinitswap is registered in Nigeria as <strong>Infinite 69Trading Services Limited</strong>.
+          Infinitswap is registered in Nigeria as <strong>Infinitswap Technologies Limited</strong>.
         </p>
         <p>
           <strong>Registered address:</strong> 17, Onyeneke Chukwu Street, Achara Layout, Enugu, Nigeria.

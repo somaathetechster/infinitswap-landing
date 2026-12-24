@@ -1,7 +1,8 @@
 import { LegalShell, LegalSection, ContactCard, type TocItem } from "../../../components/LegalShell";
 
 export const metadata = {
-  title: "Privacy Policy | Infinitswap",
+  alternates: { canonical: "/legal/privacy" },
+  title: "Privacy Policy",
   description:
     "How Infinitswap Technologies collects, uses, protects and shares personal data across its operating markets.",
 };
@@ -23,8 +24,8 @@ export default function PrivacyPage() {
       <LegalSection id="introduction" index="1" title="Introduction">
         <p>
           <strong>
-            Infinitswap Technologies (trading as Infinite 69Trading Services Limited, incorporated under the laws of the
-            Federal Republic of Nigeria)
+            Infinitswap Technologies Limited (incorporated under the laws of the Federal Republic of
+            Nigeria)
           </strong>{" "}
           ("Infinitswap", "we", "us") operates an AI-powered payments platform with a focus on African financial
           infrastructure. We are committed to protecting your privacy and processing your personal data in strict
@@ -146,7 +147,7 @@ export default function PrivacyPage() {
       <ContactCard
         heading="8. Contact Our Data Protection Officer"
         blurb="For inquiries or to exercise your rights across any of our jurisdictions, contact our Data Protection Officer (DPO)."
-        note="Authorized Data Controller: Infinitswap Technologies (trading as Infinite 69Trading Services Limited)."
+        note="Authorized Data Controller: Infinitswap Technologies Limited."
       />
     </LegalShell>
   );

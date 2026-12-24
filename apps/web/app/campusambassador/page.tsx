@@ -27,14 +27,8 @@ const INPUT_CLASS =
 
 function ApplicationCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f0f4f8] flex items-start justify-center p-4 py-12">
-      <div className="w-full max-w-[560px] bg-white rounded-2xl shadow-[0_4px_32px_rgba(0,0,0,0.10)] p-8">
-        <div className="mb-6">
-          <p className="text-[22px] font-bold text-[#1a1a2e] leading-none">Infinitswap</p>
-          <p className="text-[13px] text-gray-400 mt-1">Campus Ambassador Programme</p>
-        </div>
-        {children}
-      </div>
+    <div className="w-full max-w-[640px] bg-white rounded-md shadow-[0_40px_80px_-40px_rgba(7,11,61,0.45)] p-6 sm:p-10">
+      {children}
     </div>
   );
 }

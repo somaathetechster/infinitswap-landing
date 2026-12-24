@@ -1,7 +1,8 @@
 import { LegalShell, LegalSection, ContactCard, type TocItem } from "../../../components/LegalShell";
 
 export const metadata = {
-  title: "Refund & Cancellation Policy | Infinitswap",
+  alternates: { canonical: "/legal/refund" },
+  title: "Refund & Cancellation Policy",
   description: "Infinitswap Technologies' policy on refunds, failed transactions, chargebacks and cancellations.",
 };
 

@@ -1,7 +1,8 @@
 import { LegalShell, LegalSection, ContactCard, type TocItem } from "../../../components/LegalShell";
 
 export const metadata = {
-  title: "Terms of Service | Infinitswap",
+  alternates: { canonical: "/legal/terms" },
+  title: "Terms of Service",
   description: "The terms governing use of the Infinitswap Technologies AI payments platform.",
 };
 
@@ -23,8 +24,8 @@ export default function TermsPage() {
         <p>
           These Terms of Service ("Terms") constitute a legally binding agreement between you ("User", "you") and{" "}
           <strong>
-            Infinitswap Technologies (trading as Infinite 69Trading Services Limited, incorporated under the laws of the
-            Federal Republic of Nigeria)
+            Infinitswap Technologies Limited (incorporated under the laws of the Federal Republic of
+            Nigeria)
           </strong>{" "}
           ("Infinitswap", "we", "us").
         </p>

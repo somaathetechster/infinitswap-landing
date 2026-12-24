@@ -1,0 +1,94 @@
+/* Used only when a browser can't draw the 3D scene, or has scripts switched off. */
+.ix.ix-day {
+  background: linear-gradient(
+    #2478d6,
+    #7fc0ff 12%,
+    #2f8ffb 26%,
+    #4d99ff 34%,
+    #ffc3d6 48%,
+    #ff6fa3 56%,
+    #b8056f 62%,
+    #7a0560 70%,
+    #070d45 78%,
+    #070d45 90%,
+    #1a2fae 95%,
+    #ff8fa0
+  );
+}
+.ix.ix-day > main {
+  background: none;
+}
+.ix #gl {
+  display: none;
+}
+.ix #track {
+  height: auto;
+}
+.ix #stage {
+  position: relative;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.ix #hero {
+  position: relative;
+  height: 100vh;
+  background: url(/site/hero-wide.webp) center / 100% 100% no-repeat;
+}
+.ix #flags {
+  position: relative;
+  visibility: visible !important;
+  opacity: 1 !important;
+  padding: 12vh 5% 4vh;
+  height: auto;
+}
+.ix #flags h2 {
+  position: static;
+  padding: 0;
+  margin-bottom: 40px;
+}
+.ix #list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 28px 16px;
+  zoom: 1;
+  position: static;
+}
+.ix #list li {
+  position: static;
+  transform: none !important;
+  text-align: left;
+}
+.ix #list li::before {
+  content: '';
+  display: block;
+  aspect-ratio: 3 / 2;
+  margin-bottom: 10px;
+  background: center / cover no-repeat;
+}
+.ix #list li:nth-child(1)::before {
+  background-image: url(/site/flags/ng.svg);
+}
+.ix #list li:nth-child(2)::before {
+  background-image: url(/site/flags/gh.svg);
+}
+.ix #list li:nth-child(3)::before {
+  background-image: url(/site/flags/ug.svg);
+}
+.ix #list li:nth-child(4)::before {
+  background-image: url(/site/flags/ke.svg);
+}
+.ix #list li:nth-child(5)::before {
+  background-image: url(/site/flags/rw.svg);
+}
+.ix #list li:nth-child(6)::before {
+  background-image: url(/site/flags/tz.svg);
+}
+.ix #list li:nth-child(7)::before {
+  background-image: url(/site/flags/za.svg);
+}
+@media (max-aspect-ratio: 105/100) {
+  .ix #hero {
+    background-image: url(/site/hero-tall.webp);
+  }
+}

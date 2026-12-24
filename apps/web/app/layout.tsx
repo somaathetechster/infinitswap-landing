@@ -6,10 +6,11 @@ const jakarta = localFont({ src: "./fonts/GeistVF.woff", variable: "--font-jakar
 const inter = localFont({ src: "./fonts/GeistVF.woff", variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Infinitswap | Spend USDT & Stablecoins in Local Currencies Across Africa",
-  description: "Spend USDT and stablecoins in local currencies on WhatsApp with Infinitswap. Convert crypto, make payments and move money across supported African markets without juggling multiple apps.",
-  alternates: { canonical: "https://www.infinitswap.ai" },
-  openGraph: { title: "Infinitswap | Spend USDT & Stablecoins Across Africa", description: "Spend USDT and stablecoins in local currencies on WhatsApp. Make payments and move money across supported African markets.", type: "website", url: "https://www.infinitswap.ai" },
+  metadataBase: new URL("https://www.infinitswap.ai"),
+  title: { default: "Infinitswap", template: "%s | Infinitswap" },
+  description: "Pay and get paid across seven African countries, on WhatsApp, the web or through one API.",
+  openGraph: { siteName: "Infinitswap", type: "website", locale: "en_GB", images: [{ url: "/site/share.jpg", width: 1200, height: 630, alt: "Infinitswap: pay and get paid across seven countries" }] },
+  twitter: { card: "summary_large_image", site: "@infinitswap", images: ["/site/share.jpg"] },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
