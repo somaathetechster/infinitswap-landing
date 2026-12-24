@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import LivenessChallenge from "./LivenessChallenge";
 import SelfieCapture from "./SelfieCapture";
+import { Alert, FilePreview, Flow, IdOutline, Paper, Printing, Result, Safe } from "../../../components/flow/Flow";
 import {
   enqueueVerification,
   exchangeCapture,
@@ -272,119 +273,109 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
     };
   }, [phase, sessionId, token, principalType, identityReference, onComplete, registerFailure]);
 
+  const steps = requiresDocumentUpload ? ["ID photo", "Face check", "Selfie"] : ["Face check", "Selfie"];
+  const at = (name: string) => steps.indexOf(name);
+
   if (phase === "attempt_failed") {
     const triesLeft = MAX_ATTEMPTS - attemptsRef.current;
     return (
-      <div className="text-center py-6 space-y-4">
-        <div className="text-4xl">🙁</div>
-        <h3 className="text-[17px] font-semibold text-[#1a1a2e]">Verification didn’t pass</h3>
-        <p className="text-[13px] text-gray-500 leading-relaxed">
-          {errMsg || "We couldn’t verify your identity."}
+      <Result sky="afternoon" title="That didn’t go through">
+        <p>{errMsg || "We couldn’t verify your identity."}</p>
+        <p>
+          <b>{triesLeft === 1 ? "You have 1 try left." : `You have ${triesLeft} tries left.`}</b> Find a bright spot,
+          facing the light, before you start again.
         </p>
-        <p className="text-[12px] text-gray-400">
-          Attempt {attemptsRef.current} of {MAX_ATTEMPTS} · {triesLeft} {triesLeft === 1 ? "try" : "tries"} left
-        </p>
-        <button
-          type="button"
-          onClick={retry}
-          className="inline-block w-full bg-indigo-500 hover:bg-indigo-600 text-white text-[15px] font-semibold rounded-xl py-3.5 text-center transition-colors"
-        >
+        <button type="button" className="btn" onClick={retry}>
           Try again
         </button>
-      </div>
+      </Result>
     );
   }
 
   if (phase === "failed") {
     const waLink = `https://wa.me/${supportWaNumber}?text=${encodeURIComponent("I need help with identity verification.")}`;
     return (
-      <div className="text-center py-6 space-y-4">
-        <div className="text-4xl">⚠️</div>
-        <h3 className="text-[17px] font-semibold text-[#1a1a2e]">Verification unsuccessful</h3>
-        <p className="text-[13px] text-gray-500 leading-relaxed">
-          {errMsg || "We couldn’t verify your identity."} Please contact support to continue.
-        </p>
-        <a
-          href={waLink}
-          className="inline-block w-full bg-[#25D366] text-white text-[15px] font-semibold rounded-xl py-3.5 text-center hover:bg-[#1fba58] transition-colors"
-        >
-          Contact support →
+      <Result sky="night" title="We couldn’t verify you">
+        <p>{errMsg || "We couldn’t verify your identity."} Message us and a person will help you finish.</p>
+        <a href={waLink} className="btn">
+          Get help on WhatsApp
         </a>
-      </div>
+      </Result>
     );
   }
 
   if (phase === "passed") {
-    return (
-      <div className="text-center py-8 space-y-3">
-        <div className="text-5xl">✅</div>
-        <h3 className="text-[17px] font-semibold text-emerald-600">Identity verified</h3>
-        <p className="text-[13px] text-gray-500">You can continue to the final step.</p>
-      </div>
-    );
+    return <Flow sky="morning" title="It’s really you" />;
   }
 
   if (phase === "creating") {
-    return <p className="text-[13px] text-gray-400 text-center py-10 animate-pulse">Starting secure verification…</p>;
+    return <Flow sky="morning" title="Getting things ready" sub="This takes a few seconds." />;
   }
 
   if (phase === "document") {
     return (
-      <div className="space-y-4">
-        <div>
-          <h3 className="text-[16px] font-semibold text-[#1a1a2e] text-center">Upload an ID photo for face matching</h3>
-          <p className="text-[13px] text-gray-500 text-center mt-2">
-            {principalType === "MERCHANT_DIRECTOR"
-              ? "Take a fresh photo of your government ID. We match it against your live selfie to confirm you are the director."
-              : "This image is collected for this biometric check and is separate from your Tier 1 verification."}
-          </p>
-        </div>
-        {referenceImage && (
-          <p className="text-[13px] text-gray-600 bg-gray-50 border border-gray-200 rounded-xl p-3">Selected: {referenceImage.name}</p>
-        )}
-        <label className="block w-full px-3.5 py-4 border-[1.5px] border-dashed border-gray-300 rounded-xl bg-gray-50 text-[14px] text-gray-600 hover:bg-gray-100 text-center cursor-pointer">
-          {referenceImage ? "Take another photo or choose a different image" : "Take a photo or choose an ID image"}
-          <input
-            type="file"
-            className="hidden"
-            accept="image/jpeg,image/png"
-            capture="environment"
-            onChange={(event) => {
-              setReferenceImage(event.target.files?.[0] ?? null);
-              setDocumentError(null);
-              setCanRestartSession(false);
-            }}
-          />
-        </label>
-        {documentError && <p role="alert" className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">⚠️ {documentError}</p>}
-        {canRestartSession && (
-          <button type="button" onClick={restartDocumentSession}
-            className="w-full border border-indigo-200 text-indigo-600 rounded-xl py-3 text-[14px] font-medium hover:bg-indigo-50 transition-colors">
-            Start a fresh verification session
-          </button>
-        )}
-        <button type="button" onClick={() => void attachReferenceImage()} disabled={uploadingDocument || !referenceImage}
-          className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 text-white font-semibold text-[16px] rounded-xl py-3.5 transition-colors">
-          {uploadingDocument ? "Uploading securely…" : "Continue to liveness check"}
-        </button>
-      </div>
+      <Flow
+        sky="morning"
+        steps={steps}
+        step={at("ID photo")}
+        title="First, your ID"
+        sub={
+          principalType === "MERCHANT_DIRECTOR"
+            ? "Take a new photo of your government ID. We compare it with your face to confirm you’re the director."
+            : "Take a photo of the side with your picture. We compare it with your face."
+        }
+      >
+        <Paper>
+          <div className="field">
+            <label className={`drop${referenceImage ? " has" : ""}`}>
+              {referenceImage ? <FilePreview file={referenceImage} alt="Your ID photo" /> : <IdOutline />}
+              {referenceImage ? "Take it again" : "Take a photo of your ID"}
+              <input
+                type="file"
+                accept="image/jpeg,image/png"
+                capture="environment"
+                onChange={(event) => {
+                  setReferenceImage(event.target.files?.[0] ?? null);
+                  setDocumentError(null);
+                  setCanRestartSession(false);
+                }}
+              />
+            </label>
+            <p className="hint">All four corners showing, no glare. JPG or PNG, up to 5 MB.</p>
+          </div>
+          <Alert>{documentError}</Alert>
+          <div className="btns">
+            {canRestartSession && (
+              <button type="button" className="btn second" onClick={restartDocumentSession}>
+                Start again
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => void attachReferenceImage()}
+              disabled={uploadingDocument || !referenceImage}
+            >
+              {uploadingDocument ? "Sending your ID…" : "Next, your face"}
+            </button>
+          </div>
+          <p className="hint">Next you’ll be asked to allow the camera. Say yes, or we can’t check it’s you.</p>
+          <Safe what="Your ID" />
+        </Paper>
+      </Flow>
     );
   }
 
   if (phase === "polling") {
     return (
-      <div className="text-center py-10 space-y-3">
-        <div className="w-10 h-10 border-[3px] border-indigo-200 border-t-indigo-500 rounded-full animate-spin mx-auto" />
-        <p className="text-[14px] text-gray-500">Verifying your identity…</p>
-      </div>
+      <Flow sky="dusk" title="Checking it’s you" sub="Keep this page open. It can take up to a minute and a half.">
+        <Printing lines={steps} />
+      </Flow>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <h3 className="text-[16px] font-semibold text-[#1a1a2e] text-center">
-        {phase === "liveness" ? "Liveness check" : "Take a selfie"}
-      </h3>
+    <Flow sky="noon" camera steps={steps} step={at(phase === "liveness" ? "Face check" : "Selfie")}>
       {phase === "liveness" ? (
         <LivenessChallenge
           key={sessionId}
@@ -402,6 +393,6 @@ export default function BiometricStep({ token, onComplete, onFailed, supportWaNu
           onError={(msg) => registerFailure(msg)}
         />
       )}
-    </div>
+    </Flow>
   );
 }

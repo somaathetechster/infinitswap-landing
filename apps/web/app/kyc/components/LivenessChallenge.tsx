@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 import { useCamera } from "../hooks/useCamera";
+import { Alert, FaceWindow } from "../../../components/flow/Flow";
 import { getFaceLandmarker } from "../lib/faceLandmarker";
 import { challengeMet, computeMetrics, type Pt } from "../lib/livenessDetect";
 import {
@@ -47,9 +48,9 @@ const HOLD_MS = 350; // how long a sustained pose (turn / hold-still) must be he
 const STILL_EPSILON = 0.004; // max per-frame nose movement counted as "still"
 
 function metHint(challenge: string | undefined, met: boolean, faceVisible: boolean): string {
-  if (!faceVisible) return "Center your face in the frame";
-  if (met) return "Hold it…";
-  return challenge ? instructionFor(challenge) : "Get ready…";
+  if (!faceVisible) return "Put your face in the window";
+  if (met) return "Hold it there";
+  return challenge ? instructionFor(challenge) : "Get ready";
 }
 
 export default function LivenessChallenge({ sessionId, captureCredential, onComplete, onError }: Props) {
@@ -227,67 +228,37 @@ export default function LivenessChallenge({ sessionId, captureCredential, onComp
 
   if (phase === "error" || camError) {
     return (
-      <div className="text-center py-6 space-y-4">
-        <div className="text-4xl">📷</div>
-        <p className="text-[14px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">
-          ⚠️ {camError || localError}
-        </p>
-        <button
-          type="button"
-          onClick={() => void begin()}
-          className="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-semibold text-[15px] rounded-xl py-3 transition-colors"
-        >
-          Try Again
+      <>
+        <h1 className="askline">We can’t see you yet</h1>
+        <Alert>{camError || localError}</Alert>
+        <button type="button" className="btn" onClick={() => void begin()}>
+          Try again
         </button>
-      </div>
+      </>
     );
   }
 
+  const running = phase === "running" && total > 0;
+
   return (
-    <div className="space-y-4">
-      <div className="relative w-full aspect-[4/3] bg-black rounded-xl overflow-hidden">
-        <video
-          ref={videoRef}
-          muted
-          playsInline
-          autoPlay
-          className="w-full h-full object-contain"
-          style={{ transform: "scaleX(-1)" }}
-        />
-        {phase === "running" && (
-          <div
-            className={`absolute inset-0 rounded-xl border-4 transition-colors ${
-              met ? "border-emerald-400" : "border-transparent"
-            }`}
-          />
-        )}
-        {phase === "submitting" && (
-          <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-            <p className="text-white text-[14px] animate-pulse">Submitting…</p>
-          </div>
-        )}
-      </div>
-
-      {phase === "running" && total > 0 && (
-        <div className="text-center space-y-2">
-          <p className="text-[12px] font-medium text-gray-400">
-            Challenge {Math.min(currentIndex + 1, total)} of {total}
-          </p>
-          <p className="text-[18px] font-semibold text-[#1a1a2e]">
-            {metHint(currentType, met, faceVisible)}
-          </p>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
-            <div
-              className="h-full rounded-full bg-indigo-500 transition-[width] duration-100"
-              style={{ width: `${Math.round(holdProgress * 100)}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {phase === "loading" && (
-        <p className="text-[13px] text-gray-400 text-center animate-pulse">Preparing camera…</p>
-      )}
-    </div>
+    <>
+      <h1 className="askline" aria-live="assertive">
+        {running ? metHint(currentType, met, faceVisible) : phase === "submitting" ? "Got it" : "Opening your camera"}
+      </h1>
+      <FaceWindow
+        parts={total || 1}
+        done={phase === "submitting" ? total : currentIndex}
+        hold={holdProgress}
+        met={running && met}
+        lost={running && !faceVisible}
+        ask={running ? currentType : undefined}
+        cover={phase === "submitting" ? "Sending…" : phase === "loading" ? "One moment" : undefined}
+      >
+        <video ref={videoRef} muted playsInline autoPlay />
+      </FaceWindow>
+      <p className="count">
+        {running ? `${Math.min(currentIndex + 1, total)} of ${total}. ` : ""}Face the light and take off hats or dark glasses.
+      </p>
+    </>
   );
 }

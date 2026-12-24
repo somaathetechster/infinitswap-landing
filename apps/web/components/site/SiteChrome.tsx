@@ -66,6 +66,7 @@ export function SiteFooter() {
           <a href="/legal/privacy">Privacy</a>
           <a href="/legal/terms">Terms</a>
           <a href="/legal/refund">Refunds</a>
+          <a href="/account-recovery">Lost your number?</a>
         </nav>
         <nav aria-label="Social">
           <b>Follow</b>

@@ -26,6 +26,24 @@ import { useSearchParams } from "next/navigation";
 import KycWizard from "./components/KycWizard";
 import { returnTarget } from "./lib/returnLink";
 import { forwardableOrigin } from "./lib/origin";
+import {
+  Alert,
+  backLabel,
+  Field,
+  FilePreview,
+  Flow,
+  IdOutline,
+  Limits,
+  Loading,
+  Paper,
+  Picks,
+  plainLabel,
+  Result,
+  Safe,
+  SecretField,
+  Slip,
+  ToWhatsApp,
+} from "../../components/flow/Flow";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -224,69 +242,37 @@ async function collectDevicePayload(): Promise<string> {
   }
 }
 
-function KycCard({ children }: { children: React.ReactNode }) {
+function SuccessScreen({ title, message, waLink }: { title: string; message: string; waLink: string }) {
+  const origin = useSearchParams().get("origin");
+  const ret = returnTarget(origin, waLink);
   return (
-    <div className="min-h-screen bg-[#f0f4f8] flex items-center justify-center p-4">
-      <div className="w-full max-w-[440px] bg-white rounded-2xl shadow-[0_4px_32px_rgba(0,0,0,0.10)] p-8">
-        <div className="mb-6">
-          <p className="text-[22px] font-bold text-[#1a1a2e] leading-none">Infinitswap</p>
-          <p className="text-[13px] text-gray-400 mt-1">Secure Identity Verification</p>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function SuccessScreen({ message, waLink }: { message: string; waLink: string }) {
-  const ret = returnTarget(useSearchParams().get("origin"), waLink);
-  return (
-    <div className="text-center py-6">
-      <div className="text-5xl mb-4">✅</div>
-      <h3 className="text-[18px] font-semibold text-emerald-600 mb-2">Submitted Successfully</h3>
-      <p className="text-[14px] text-gray-500 mb-6 leading-relaxed">{message}</p>
-      <a href={ret.href} className={ret.className}>
-        {ret.label}
-      </a>
-      <p className="text-[12px] text-gray-400 mt-3">You can close this page after tapping above.</p>
-    </div>
+    <Result sky="morning" from="dusk" title={title}>
+      <p>{message}</p>
+      <ToWhatsApp href={ret.href} label={backLabel(origin)} />
+    </Result>
   );
 }
 
 function UnderReviewScreen({ waLink }: { waLink: string }) {
-  const ret = returnTarget(useSearchParams().get("origin"), waLink);
+  const origin = useSearchParams().get("origin");
+  const ret = returnTarget(origin, waLink);
   return (
-    <div className="text-center py-6">
-      <div className="text-5xl mb-4">⏳</div>
-      <h3 className="text-[18px] font-semibold text-[#1a1a2e] mb-2">Verification Under Review</h3>
-      <p className="text-[14px] text-gray-500 mb-6 leading-relaxed">
-        Your submission has been received and is being reviewed by our compliance team.
-        You&apos;ll be notified on WhatsApp once complete — usually within a few hours.
+    <Result sky="dusk" title="We’re checking it now">
+      <p>
+        We have your details and our compliance team is looking at them. We’ll message you on WhatsApp when it’s done,
+        usually within a few hours.
       </p>
-      <a href={ret.href} className={ret.className}>
-        {ret.label}
-      </a>
-    </div>
+      <ToWhatsApp href={ret.href} label={backLabel(origin)} />
+    </Result>
   );
 }
 
-function ErrorScreen({ message }: { message: string }) {
+function ErrorScreen({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-center py-6">
-      <div className="text-5xl mb-4">⚠️</div>
-      <h3 className="text-[18px] font-semibold text-[#1a1a2e] mb-2">Link Unavailable</h3>
-      <p className="text-[14px] text-gray-500 leading-relaxed">{message}</p>
-    </div>
-  );
-}
-
-/** Read-only row for the wizard's Review step. */
-function ReviewRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-3 py-2 border-b border-gray-100 last:border-0">
-      <span className="text-[13px] text-gray-400">{label}</span>
-      <span className="text-[13px] text-gray-800 font-medium text-right break-all">{value}</span>
-    </div>
+    <Result sky="night" title="This link won’t open">
+      <p>{children}</p>
+      <ToWhatsApp href={`https://wa.me/${WA_BUSINESS_NUMBER}?text=kyc`} note={false} />
+    </Result>
   );
 }
 
@@ -317,8 +303,6 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
   const [underReview, setUnderReview] = useState(false);
   // ✅ NEW [ID-MASKING]
   const [showId,      setShowId]      = useState(false);
-
-  const selectedHint = idTypes.find(t => t.value === docType)?.hint ?? "";
 
   // Step-1 validation (same conditions as the original submit button).
   const validateStep1 = (): string | null => {
@@ -370,121 +354,69 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
   };
 
   if (underReview)         return <UnderReviewScreen waLink={waLink} />;
-  if (state === "success") return <SuccessScreen message="Your identity has been verified. Your Tier 1 limits are now active." waLink={waLink} />;
+  if (state === "success") return <SuccessScreen title="You’re verified" message="Your Tier 1 limits are on now." waLink={waLink} />;
 
   const limits = TIER_LIMITS[1];
 
   const formFields = (
-    <div className="space-y-4">
-      <div>
-        <span className="inline-block bg-blue-50 border border-blue-200 text-blue-700 text-[12px] font-semibold rounded-md px-2.5 py-1 mb-3">
-          Tier 1 Upgrade · {config!.label}
-        </span>
-        <h2 className="text-[18px] font-semibold text-[#1a1a2e]">Verify Your Identity 🛡️</h2>
-      </div>
+    <>
+      <Limits {...limits} />
 
-      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-[13px] text-emerald-700 leading-relaxed">
-        📈 After verification: <strong>{limits.daily}</strong> · <strong>{limits.monthly}</strong>
-      </div>
-
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-[13px] text-blue-700 leading-relaxed">
-        🔒 Your ID number is transmitted over an encrypted connection. We do not store it after verification.
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">First Name</label>
+      <div className="two">
+        <Field label="First name">
           <input type="text" required value={firstName} onChange={e => setFirstName(e.target.value)}
-            placeholder="As on your ID" autoComplete="given-name"
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-        </div>
-        <div>
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Last Name</label>
+            placeholder="As on your ID" autoComplete="given-name" />
+        </Field>
+        <Field label="Last name">
           <input type="text" required value={lastName} onChange={e => setLastName(e.target.value)}
-            placeholder="As on your ID" autoComplete="family-name"
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-        </div>
+            placeholder="As on your ID" autoComplete="family-name" />
+        </Field>
       </div>
 
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">ID Type</label>
-        <select required value={docType} onChange={e => { setDocType(e.target.value); setIdNumber(""); setIssueDate(""); setError(""); }}
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors bg-white">
-          <option value="">Select document type</option>
-          {idTypes.map(t => (
-            <option key={t.value} value={t.value}>{t.label}</option>
-          ))}
-        </select>
-        {selectedHint && (
-          <p className="text-[11px] text-gray-400 mt-1.5 pl-1">💡 {selectedHint}</p>
-        )}
-      </div>
+      <Picks legend="Which ID will you use?" options={idTypes} value={docType}
+        onPick={value => { setDocType(value); setIdNumber(""); setIssueDate(""); setError(""); }} />
 
-      {/* ✅ NEW [ID-MASKING]: type toggles between password/text, default masked */}
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">ID Number</label>
-        <div className="relative">
-          <input
-            type={showId ? "text" : "password"}
-            required
-            value={idNumber}
-            onChange={e => { setIdNumber(e.target.value); setError(""); }}
-            placeholder="Enter your ID number"
-            autoComplete="off"
-            spellCheck={false}
-            inputMode={
-  docType === "BVN" || docType === "NIN" || docType === "SSNIT" || docType === "KENYA_NATIONAL_ID"
-    ? "numeric"
-    : "text"
-}
-
-            className="w-full px-3.5 py-3 pr-14 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors tracking-wider"
-          />
-          <button
-            type="button"
-            onClick={() => setShowId(s => !s)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-indigo-500 hover:text-indigo-700"
-            tabIndex={-1}
-          >
-            {showId ? "Hide" : "Show"}
-          </button>
-        </div>
-        <p className="text-[11px] text-gray-400 mt-1.5 pl-1">
-          🔒 Masked by default — tap &quot;Show&quot; only if you need to double-check what you typed.
-        </p>
-      </div>
+      {/* [ID-MASKING]: hidden by default so the number never shows in a screenshot */}
+      <SecretField label="ID number" shown={showId} onToggle={() => setShowId(v => !v)}>
+        <input
+          type={showId ? "text" : "password"}
+          required
+          value={idNumber}
+          onChange={e => { setIdNumber(e.target.value); setError(""); }}
+          placeholder="Type it here"
+          autoComplete="off"
+          spellCheck={false}
+          inputMode={
+            docType === "BVN" || docType === "NIN" || docType === "SSNIT" || docType === "KENYA_NATIONAL_ID"
+              ? "numeric"
+              : "text"
+          }
+          className="secret"
+        />
+      </SecretField>
 
       {docType === "NIDA" && countryCode === "TZ" && (
-        <div>
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
-            ID Issue Date <span className="text-red-400">*</span>
-          </label>
+        <Field label="ID issue date" hint="The date on your NIDA card.">
           <input type="date" required value={issueDate}
             onChange={e => setIssueDate(e.target.value)}
-            max={new Date().toISOString().split("T")[0]}
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-          <p className="text-[11px] text-gray-400 mt-1.5 pl-1">💡 Date shown on your NIDA card</p>
-        </div>
+            max={new Date().toISOString().split("T")[0]} />
+        </Field>
       )}
-
-      <p className="text-[12px] text-gray-400 text-center">🔐 256-bit encrypted · ID not stored after verification</p>
-    </div>
+    </>
   );
 
   const review = (
-    <div>
-      <h3 className="text-[16px] font-semibold text-[#1a1a2e] mb-3">Review your details</h3>
-      <div className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-2">
-        <ReviewRow label="Name" value={`${firstName.trim()} ${lastName.trim()}`} />
-        <ReviewRow label="ID Type" value={idTypes.find(t => t.value === docType)?.label ?? docType} />
-        <ReviewRow label="ID Number" value={maskIdForReview(idNumber)} />
-        {issueDate && <ReviewRow label="Issue Date" value={issueDate} />}
-      </div>
-    </div>
+    <Slip rows={[
+      ["Name", `${firstName.trim()} ${lastName.trim()}`],
+      ["ID", plainLabel(idTypes.find(t => t.value === docType)?.label ?? docType)],
+      ["ID number", maskIdForReview(idNumber)],
+      ...(issueDate ? [["Issue date", issueDate] as [string, string]] : []),
+    ]} />
   );
 
   return (
     <KycWizard
+      place={config.label}
       formFields={formFields}
       validateStep1={validateStep1}
       review={review}
@@ -498,7 +430,7 @@ function NumericTier1Form({ token, countryCode }: { token: string; countryCode: 
 const IMAGE_DOC_TYPES = [
   { value: "NATIONAL_ID", label: "National ID" },
   { value: "PASSPORT", label: "Passport" },
-  { value: "DRIVERS_LICENSE", label: "Driver’s License" },
+  { value: "DRIVERS_LICENSE", label: "Driver’s license" },
 ];
 
 function DocumentTier1Form({ token, countryCode }: { token: string; countryCode: string }) {
@@ -584,76 +516,49 @@ function DocumentTier1Form({ token, countryCode }: { token: string; countryCode:
   };
 
   if (underReview) return <UnderReviewScreen waLink={waLink} />;
-  if (state === "success") return <SuccessScreen message="Your identity has been verified. Your Tier 1 limits are now active." waLink={waLink} />;
-
-  const formFields = (
-    <div className="space-y-4">
-      <div>
-        <span className="inline-block bg-blue-50 border border-blue-200 text-blue-700 text-[12px] font-semibold rounded-md px-2.5 py-1 mb-3">
-          Tier 1 Upgrade · {country.label}
-        </span>
-        <h2 className="text-[18px] font-semibold text-[#1a1a2e]">Verify Your Identity 🛡️</h2>
-      </div>
-
-      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-[13px] text-emerald-700 leading-relaxed">
-        📈 After verification: <strong>{TIER_LIMITS[1].daily}</strong> · <strong>{TIER_LIMITS[1].monthly}</strong>
-      </div>
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-[13px] text-blue-700 leading-relaxed">
-        🔒 Upload a clear photo of your document. JPG or PNG only, maximum 5 MB.
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor="kyc-first-name" className="block text-[13px] font-medium text-gray-600 mb-1.5">First Name</label>
-          <input id="kyc-first-name" type="text" required value={firstName} onChange={e => setFirstName(e.target.value)} placeholder="As on your ID" autoComplete="given-name" className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-        </div>
-        <div>
-          <label htmlFor="kyc-last-name" className="block text-[13px] font-medium text-gray-600 mb-1.5">Last Name</label>
-          <input id="kyc-last-name" type="text" required value={lastName} onChange={e => setLastName(e.target.value)} placeholder="As on your ID" autoComplete="family-name" className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor="kyc-document-type" className="block text-[13px] font-medium text-gray-600 mb-1.5">Document Type</label>
-        <select id="kyc-document-type" required value={docType} onChange={e => { setDocType(e.target.value); setError(""); }} className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors bg-white">
-          <option value="">Select document type</option>
-          {IMAGE_DOC_TYPES.map(type => <option key={type.value} value={type.value}>{type.label}</option>)}
-        </select>
-      </div>
-
-      <div>
-        <label htmlFor="kyc-document-image" className="block text-[13px] font-medium text-gray-600 mb-1.5">Document Image</label>
-        {previewUrl ? (
-          <div className="space-y-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={previewUrl} alt="Selected document preview" className="w-full max-h-56 object-contain rounded-xl border border-gray-200 bg-gray-50" />
-            <div className="flex gap-2">
-              <button type="button" onClick={() => fileRef.current?.click()} className="flex-1 border border-indigo-200 text-indigo-600 rounded-xl py-2.5 text-[13px] font-medium hover:bg-indigo-50 transition-colors">Reselect image</button>
-              <button type="button" onClick={removeFile} className="border border-red-200 text-red-600 rounded-xl px-4 py-2.5 text-[13px] font-medium hover:bg-red-50 transition-colors">Remove</button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" onClick={() => fileRef.current?.click()} className="w-full px-3.5 py-4 border-[1.5px] border-dashed border-gray-300 rounded-xl bg-gray-50 text-[14px] text-gray-500 hover:bg-gray-100 transition-colors">Tap to select a JPG or PNG image</button>
-        )}
-        <input id="kyc-document-image" ref={fileRef} type="file" className="hidden" accept="image/jpeg,image/png" onChange={e => selectFile(e.target.files?.[0] ?? null)} />
-        <p className="text-[11px] text-gray-400 mt-1.5 pl-1">JPG or PNG only · maximum 5 MB</p>
-      </div>
-
-      <p className="text-[12px] text-gray-400 text-center">🔐 256-bit encrypted · Documents deleted after verification</p>
-    </div>
-  );
+  if (state === "success") return <SuccessScreen title="You’re verified" message="Your Tier 1 limits are on now." waLink={waLink} />;
 
   return (
-    <form onSubmit={(event) => { event.preventDefault(); void submit(); }} className="space-y-4">
-      {formFields}
-      {error && <p className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">⚠️ {error}</p>}
-      <button type="submit" disabled={state === "submitting"}
-        className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 disabled:cursor-not-allowed text-white font-semibold text-[16px] rounded-xl py-3.5 transition-colors mt-1">
-        {state === "submitting" ? "Verifying document…" : "Verify My Identity"}
-      </button>
-    </form>
+    <Flow sky="morning" title="Let’s check it’s you" sub={`We need your name and a photo of your ID. This is for ${country.label}, Tier 1.`}>
+      <Paper>
+        <form onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          <Limits {...TIER_LIMITS[1]} />
+
+          <div className="two">
+            <Field label="First name">
+              <input id="kyc-first-name" type="text" required value={firstName} onChange={e => setFirstName(e.target.value)}
+                placeholder="As on your ID" autoComplete="given-name" />
+            </Field>
+            <Field label="Last name">
+              <input id="kyc-last-name" type="text" required value={lastName} onChange={e => setLastName(e.target.value)}
+                placeholder="As on your ID" autoComplete="family-name" />
+            </Field>
+          </div>
+
+          <Picks legend="Which ID will you use?" options={IMAGE_DOC_TYPES} value={docType}
+            onPick={value => { setDocType(value); setError(""); }} />
+
+          <div className="field">
+            <label className={`drop${selectedFile ? " has" : ""}`}>
+              {selectedFile && previewUrl ? <FilePreview file={selectedFile} alt="Your ID photo" /> : <IdOutline />}
+              {selectedFile ? "Choose a different photo" : "Add a photo of your ID"}
+              <input id="kyc-document-image" ref={fileRef} type="file" accept="image/jpeg,image/png" onChange={e => selectFile(e.target.files?.[0] ?? null)} />
+            </label>
+            {selectedFile && <button type="button" className="peek" onClick={removeFile}>Remove photo</button>}
+            <p className="hint">All four corners showing, no glare. JPG or PNG, up to 5 MB.</p>
+          </div>
+
+          <Alert>{error}</Alert>
+          <button type="submit" className="btn" disabled={state === "submitting"}>
+            {state === "submitting" ? "Checking your ID…" : "Verify me"}
+          </button>
+          <Safe what="Your ID" />
+        </form>
+      </Paper>
+    </Flow>
   );
 }
+
 function Tier2Form({ token, countryCode }: { token: string; countryCode: string }) {
   const waLink   = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent("I just submitted my proof of address.")}`;
   const origin   = forwardableOrigin(useSearchParams().get("origin"));
@@ -707,84 +612,54 @@ function Tier2Form({ token, countryCode }: { token: string; countryCode: string 
   };
 
   if (underReview)         return <UnderReviewScreen waLink={waLink} />;
-  if (state === "success") return <SuccessScreen message="Your address has been verified. Your Tier 2 limits are now active." waLink={waLink} />;
+  if (state === "success") return <SuccessScreen title="Address confirmed" message="Your Tier 2 limits are on now." waLink={waLink} />;
 
   const limits = TIER_LIMITS[2];
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <span className="inline-block bg-blue-50 border border-blue-200 text-blue-700 text-[12px] font-semibold rounded-md px-2.5 py-1 mb-3">
-          Tier 2 Upgrade · {config!.label}
-        </span>
-        <h2 className="text-[18px] font-semibold text-[#1a1a2e]">Confirm Your Address 🏠</h2>
-      </div>
+    <Flow sky="morning" title="Where do you live?" sub={`Add your address and one document that shows it. This is for ${config.label}, Tier 2.`}>
+      <Paper>
+        <form onSubmit={handleSubmit}>
+          <Limits {...limits} />
 
-      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-[13px] text-emerald-700 leading-relaxed">
-        📈 After verification: <strong>{limits.daily}</strong> · <strong>{limits.monthly}</strong>
-      </div>
+          <Field label="Street address">
+            <input type="text" required value={addressLine1} onChange={e => setAddressLine1(e.target.value)}
+              placeholder="House number and street" autoComplete="address-line1" />
+          </Field>
+          <Field label="Apartment or area" optional>
+            <input type="text" value={addressLine2} onChange={e => setAddressLine2(e.target.value)}
+              autoComplete="address-line2" />
+          </Field>
+          <Field label="City and state">
+            <input type="text" required value={city} onChange={e => setCity(e.target.value)}
+              placeholder="Lagos, Lagos State" />
+          </Field>
 
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-[13px] text-blue-700 leading-relaxed">
-        🔒 Upload a document issued within the last 3 months showing your name and address.
-      </div>
+          <Field label="Document" hint="From the last 3 months, with your name and address on it.">
+            <select required value={docType} onChange={e => setDocType(e.target.value)}>
+              <option value="">Choose one</option>
+              {docTypes.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </Field>
 
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Address Line 1</label>
-        <input type="text" required value={addressLine1} onChange={e => setAddressLine1(e.target.value)}
-          placeholder="Street address" autoComplete="address-line1"
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-      </div>
+          <div className="field">
+            <label className={`drop small${document ? " has" : ""}`}>
+              {document ? <FilePreview file={document} alt="Your document" /> : null}
+              {document ? "Choose a different file" : "Add the document"}
+              <input ref={fileRef} type="file" accept=".pdf,.jpg,.jpeg,.png"
+                onChange={e => setDocument(e.target.files?.[0] ?? null)} />
+            </label>
+            <p className="hint">PDF, JPG or PNG, up to 5 MB.</p>
+          </div>
 
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
-          Address Line 2 <span className="text-gray-400">(optional)</span>
-        </label>
-        <input type="text" value={addressLine2} onChange={e => setAddressLine2(e.target.value)}
-          placeholder="Apartment, suite, etc." autoComplete="address-line2"
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">City / State</label>
-        <input type="text" required value={city} onChange={e => setCity(e.target.value)}
-          placeholder="e.g. Lagos, Lagos State"
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors" />
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Document Type</label>
-        <select required value={docType} onChange={e => setDocType(e.target.value)}
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors bg-white">
-          <option value="">Select document type</option>
-          {docTypes.map(t => <option key={t} value={t}>{t}</option>)}
-        </select>
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
-          Upload Document <span className="text-gray-400">(PDF, JPG, PNG — max 5MB)</span>
-        </label>
-        <div onClick={() => fileRef.current?.click()}
-          className="w-full px-3.5 py-3 border-[1.5px] border-dashed border-gray-300 rounded-xl bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors">
-          <p className="text-[14px] text-gray-500 text-center">
-            {document ? `✅ ${document.name}` : "Tap to select file"}
-          </p>
-        </div>
-        <input ref={fileRef} type="file" className="hidden" accept=".pdf,.jpg,.jpeg,.png"
-          onChange={e => setDocument(e.target.files?.[0] ?? null)} />
-      </div>
-
-      {error && (
-        <p className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">⚠️ {error}</p>
-      )}
-
-      <button type="submit" disabled={state === "submitting"}
-        className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 disabled:cursor-not-allowed text-white font-semibold text-[16px] rounded-xl py-3.5 transition-colors mt-1">
-        {state === "submitting" ? "Submitting…" : "Submit for Verification"}
-      </button>
-
-      <p className="text-[12px] text-gray-400 text-center">🔐 Encrypted in transit · Documents deleted after verification</p>
-    </form>
+          <Alert>{error}</Alert>
+          <button type="submit" className="btn" disabled={state === "submitting"}>
+            {state === "submitting" ? "Sending…" : "Confirm my address"}
+          </button>
+          <Safe what="Your document" />
+        </form>
+      </Paper>
+    </Flow>
   );
 }
 
@@ -799,29 +674,20 @@ function KycPageInner() {
     : "NG";
 
   if (!token) {
-    return <KycCard><ErrorScreen message="Missing verification link. Please request a new one from WhatsApp by typing *kyc*." /></KycCard>;
+    return <ErrorScreen>Part of the link is missing. Type <b>kyc</b> on WhatsApp and we’ll send you a new one.</ErrorScreen>;
   }
   if (![1, 2].includes(tier)) {
-    return <KycCard><ErrorScreen message="Invalid verification tier. Please request a new link from the bot." /></KycCard>;
+    return <ErrorScreen>Something is wrong with this link. Type <b>kyc</b> on WhatsApp and we’ll send you a new one.</ErrorScreen>;
   }
 
-  return (
-    <KycCard>
-      {tier === 1
-        ? <Tier1Form token={token} countryCode={countryCode} />
-        : <Tier2Form token={token} countryCode={countryCode} />
-      }
-    </KycCard>
-  );
+  return tier === 1
+    ? <Tier1Form token={token} countryCode={countryCode} />
+    : <Tier2Form token={token} countryCode={countryCode} />;
 }
 
 export default function KycPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-[#f0f4f8] flex items-center justify-center">
-        <p className="text-gray-400 text-sm">Loading…</p>
-      </div>
-    }>
+    <Suspense fallback={<Loading />}>
       <KycPageInner />
     </Suspense>
   );

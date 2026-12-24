@@ -13,14 +13,15 @@
  *     which prefills the new number and country so the user only has to
  *     confirm their old number and identity.
  *
- * This intentionally mirrors app/kyc/page.tsx (same card shell, same
+ * This intentionally mirrors app/kyc/page.tsx (same components/flow look, same
  * COUNTRY_CONFIG-driven ID type + validateIdClientSide) so identity
  * verification behaves identically everywhere in the product, and reuses
  * the same masked-input pattern for sensitive ID numbers.
  */
 
-import { useRef, useState, Suspense } from "react";
+import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { Alert, Field, FilePreview, Flow, Loading, Paper, Picks, Result, Safe, SecretField, Slip, ToWhatsApp } from "../../components/flow/Flow";
 import { COUNTRY_CONFIG, validateIdClientSide } from "../../lib/identity-verification";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
@@ -35,53 +36,19 @@ const REASONS = [
   { value: "OTHER", label: "Other" },
 ];
 
-function RecoveryCard({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-[#f0f4f8] flex items-center justify-center p-4">
-      <div className="w-full max-w-[480px] bg-white rounded-2xl shadow-[0_4px_32px_rgba(0,0,0,0.10)] p-8">
-        <div className="mb-6">
-          <p className="text-[22px] font-bold text-[#1a1a2e] leading-none">Infinitswap</p>
-          <p className="text-[13px] text-gray-400 mt-1">Account Recovery</p>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
+const HELP = "I need help recovering my account.";
 
 function SuccessScreen({ reference, waLink }: { reference: string; waLink: string }) {
   return (
-    <div className="text-center py-6">
-      <div className="text-5xl mb-4">✅</div>
-      <h3 className="text-[18px] font-semibold text-emerald-600 mb-2">Recovery Request Received</h3>
-      <p className="text-[14px] text-gray-500 mb-1 leading-relaxed">
-        Our team will review your request and contact you if additional verification is required.
+    <Result sky="dusk" title="We’ve got your request" help={HELP}>
+      <Slip rows={[["Reference", reference]]} />
+      <p>A person on our team will check it, and contact you if we need anything else.</p>
+      <p>
+        When it’s approved, message us from your <b>new</b> number and your account will be there. Keep the reference
+        until then.
       </p>
-      <div className="bg-gray-50 border border-gray-200 rounded-xl py-3 my-4">
-        <p className="text-[11px] text-gray-400 uppercase tracking-wide">Reference ID</p>
-        <p className="text-[16px] font-semibold text-[#1a1a2e] tracking-wide">{reference}</p>
-      </div>
-      <p className="text-[13px] text-gray-500 mb-6 leading-relaxed">
-        Once approved, message us again on your <strong>new</strong> WhatsApp number and we'll reconnect your
-        account automatically.
-      </p>
-      <a
-        href={waLink}
-        className="inline-block w-full bg-[#25D366] text-white text-[15px] font-semibold rounded-xl py-3.5 text-center hover:bg-[#1fba58] transition-colors"
-      >
-        Return to WhatsApp →
-      </a>
-      <p className="text-[12px] text-gray-400 mt-3">Keep your reference ID — you can save this page too.</p>
-    </div>
-  );
-}
-
-function ErrorBanner({ message }: { message: string }) {
-  if (!message) return null;
-  return (
-    <p className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">
-      ⚠️ {message}
-    </p>
+      <ToWhatsApp href={waLink} note={false} />
+    </Result>
   );
 }
 
@@ -98,27 +65,14 @@ function FileDrop({
   file: File | null;
   onChange: (f: File | null) => void;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
   return (
-    <div>
-      <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
-        {label} {required && <span className="text-red-400">*</span>}
-      </label>
-      <div
-        onClick={() => ref.current?.click()}
-        className="w-full px-3.5 py-3 border-[1.5px] border-dashed border-gray-300 rounded-xl bg-gray-50 cursor-pointer hover:bg-gray-100 transition-colors"
-      >
-        <p className="text-[14px] text-gray-500 text-center">{file ? `✅ ${file.name}` : "Tap to select file"}</p>
-      </div>
-      {hint && <p className="text-[11px] text-gray-400 mt-1.5 pl-1">💡 {hint}</p>}
-      <input
-        ref={ref}
-        type="file"
-        className="hidden"
-        accept=".pdf,.jpg,.jpeg,.png"
-        onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-      />
-    </div>
+    <Field label={label} hint={hint} optional={!required}>
+      <span className={`drop small${file ? " has" : ""}`}>
+        {file ? <FilePreview file={file} alt={label} /> : null}
+        {file ? "Choose a different file" : "Add a file"}
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+      </span>
+    </Field>
   );
 }
 
@@ -158,7 +112,6 @@ function RecoveryForm({
 
   const config = COUNTRY_CONFIG[countryCode] ?? COUNTRY_CONFIG["NG"]!;
   const idTypes = config.tier1;
-  const selectedHint = idTypes.find((t) => t.value === docType)?.hint ?? "";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,159 +165,80 @@ function RecoveryForm({
   if (state === "success") return <SuccessScreen reference={reference} waLink={waLink} />;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <span className="inline-block bg-amber-50 border border-amber-200 text-amber-700 text-[12px] font-semibold rounded-md px-2.5 py-1 mb-3">
-          Lost Access to WhatsApp?
-        </span>
-        <h2 className="text-[18px] font-semibold text-[#1a1a2e]">Recover Your Account 🔐</h2>
-        <p className="text-[13px] text-gray-500 mt-1.5 leading-relaxed">
-          Your balances, savings, and history stay exactly as they are. We're only reconnecting your account to a
-          new WhatsApp number, after verifying it's really you.
-        </p>
-      </div>
+    <Flow
+      sky="morning"
+      title="New number, same account"
+      sub="Lost your phone or your WhatsApp? Your balance and history stay as they are. We check it’s you, then move your account to your new number."
+      help={HELP}
+    >
+      <Paper>
+        <form onSubmit={handleSubmit}>
+          <h2>Your numbers</h2>
+          <Field label="Old WhatsApp number" hint="The one your account uses now.">
+            <input type="tel" required value={oldNumber} onChange={(e) => setOldNumber(e.target.value)} placeholder="+234 801 234 5678" />
+          </Field>
+          <Field label="New WhatsApp number" hint="The one you want to use from now on.">
+            <input type="tel" required value={newNumber} onChange={(e) => setNewNumber(e.target.value)} placeholder="+234 809 876 5432" />
+          </Field>
 
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5 text-[13px] text-blue-700 leading-relaxed">
-        🔒 This is reviewed by a human before anything changes. No account is transferred automatically.
-      </div>
+          <h2>What happened</h2>
+          <div className="two">
+            <Field label="Country">
+              <select
+                required
+                value={countryCode}
+                onChange={(e) => {
+                  setCountryCode(e.target.value);
+                  setDocType("");
+                  setIdNumber("");
+                }}
+              >
+                {(Object.entries(COUNTRY_CONFIG) as [string, { label: string }][]).map(([code, c]) => (
+                  <option key={code} value={code}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Reason">
+              <select required value={reason} onChange={(e) => setReason(e.target.value)}>
+                <option value="">Choose one</option>
+                {REASONS.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field label="Tell us in your own words">
+            <textarea
+              required
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="My phone was stolen on 3 August and I have a new SIM now."
+            />
+          </Field>
 
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Full Legal Name</label>
-        <input
-          type="text"
-          required
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          placeholder="As on your ID"
-          autoComplete="name"
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors"
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-3">
-        <div>
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
-            Previous WhatsApp Number <span className="text-red-400">*</span>
-          </label>
-          <input
-            type="tel"
-            required
-            value={oldNumber}
-            onChange={(e) => setOldNumber(e.target.value)}
-            placeholder="e.g. +234 801 234 5678"
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors"
-          />
-          <p className="text-[11px] text-gray-400 mt-1.5 pl-1">The number your Infinitswap account is currently linked to.</p>
-        </div>
-        <div>
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
-            New WhatsApp Number <span className="text-red-400">*</span>
-          </label>
-          <input
-            type="tel"
-            required
-            value={newNumber}
-            onChange={(e) => setNewNumber(e.target.value)}
-            placeholder="e.g. +234 809 876 5432"
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors"
-          />
-          <p className="text-[11px] text-gray-400 mt-1.5 pl-1">The number you want to use going forward.</p>
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">
-          Email Address <span className="text-gray-400">(optional but recommended)</span>
-        </label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@example.com"
-          autoComplete="email"
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors"
-        />
-        <p className="text-[11px] text-gray-400 mt-1.5 pl-1">We'll use this to update you if we can't reach you on WhatsApp.</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Country</label>
-          <select
-            required
-            value={countryCode}
-            onChange={(e) => {
-              setCountryCode(e.target.value);
-              setDocType("");
-              setIdNumber("");
-            }}
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors bg-white"
-          >
-            {(Object.entries(COUNTRY_CONFIG) as [string, { label: string }][]).map(([code, c]) => (
-              <option key={code} value={code}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Reason</label>
-          <select
-            required
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors bg-white"
-          >
-            <option value="">Select a reason</option>
-            {REASONS.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div>
-        <label className="block text-[13px] font-medium text-gray-600 mb-1.5">Describe what happened</label>
-        <textarea
-          required
-          rows={3}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="e.g. My phone was stolen on 3 August and I've since replaced my SIM with a new number."
-          className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors resize-none"
-        />
-      </div>
-
-      <div className="border-t border-gray-100 pt-4">
-        <p className="text-[13px] font-semibold text-[#1a1a2e] mb-3">Confirm your identity</p>
-
-        <div className="mb-3">
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">ID Type</label>
-          <select
-            required
+          <h2>Show us it’s you</h2>
+          <Field label="Full legal name">
+            <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="As on your ID" autoComplete="name" />
+          </Field>
+          <Field label="Email" optional hint="So we can reach you if WhatsApp doesn’t work.">
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
+          </Field>
+          <Picks
+            legend="Which ID will you use?"
+            options={idTypes}
             value={docType}
-            onChange={(e) => {
-              setDocType(e.target.value);
+            onPick={(value) => {
+              setDocType(value);
               setIdNumber("");
               setError("");
             }}
-            className="w-full px-3.5 py-3 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors bg-white"
-          >
-            <option value="">Select document type</option>
-            {idTypes.map((t: { value: string; label: string }) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-          {selectedHint && <p className="text-[11px] text-gray-400 mt-1.5 pl-1">💡 {selectedHint}</p>}
-        </div>
-
-        <div className="mb-3">
-          <label className="block text-[13px] font-medium text-gray-600 mb-1.5">ID Number</label>
-          <div className="relative">
+          />
+          <SecretField label="ID number" hint="Use the same ID your account was verified with." shown={showId} onToggle={() => setShowId((v) => !v)}>
             <input
               type={showId ? "text" : "password"}
               required
@@ -373,64 +247,31 @@ function RecoveryForm({
                 setIdNumber(e.target.value);
                 setError("");
               }}
-              placeholder="Enter your ID number"
+              placeholder="Type it here"
               autoComplete="off"
               spellCheck={false}
               inputMode={docType === "BVN" || docType === "NIN" || docType === "SSNIT" ? "numeric" : "text"}
-              className="w-full px-3.5 py-3 pr-14 border-[1.5px] border-gray-200 rounded-xl text-[15px] text-gray-900 outline-none focus:border-indigo-500 transition-colors tracking-wider"
+              className="secret"
             />
-            <button
-              type="button"
-              onClick={() => setShowId((s) => !s)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-indigo-500 hover:text-indigo-700"
-              tabIndex={-1}
-            >
-              {showId ? "Hide" : "Show"}
-            </button>
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1.5 pl-1">🔒 Masked by default — must match the ID on file for your account.</p>
-        </div>
+          </SecretField>
+          <FileDrop label="Photo of your ID" hint="Passport, national ID or driver’s license." required file={govIdFile} onChange={setGovIdFile} />
+          <FileDrop label="Selfie" hint="A clear photo of your face." file={selfieFile} onChange={setSelfieFile} />
+          <FileDrop label="Anything else that helps" hint="A police report, for example." file={extraFile} onChange={setExtraFile} />
 
-        <div className="space-y-3">
-          <FileDrop
-            label="Government ID Upload"
-            hint="Passport, National ID, or Driver's License"
-            required
-            file={govIdFile}
-            onChange={setGovIdFile}
-          />
-          <FileDrop label="Selfie" hint="Optional — a clear photo of your face" file={selfieFile} onChange={setSelfieFile} />
-          <FileDrop
-            label="Additional Supporting Documents"
-            hint="Optional — police report, proof of ownership, etc."
-            file={extraFile}
-            onChange={setExtraFile}
-          />
-        </div>
-      </div>
+          <label className="tick">
+            <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+            <span>Everything I’ve written here is true.</span>
+          </label>
 
-      <label className="flex items-start gap-2.5 pt-1 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(e) => setConfirmed(e.target.checked)}
-          className="mt-0.5 w-4 h-4 accent-indigo-500"
-        />
-        <span className="text-[13px] text-gray-600 leading-relaxed">I confirm that the information provided is accurate.</span>
-      </label>
-
-      <ErrorBanner message={error} />
-
-      <button
-        type="submit"
-        disabled={state === "submitting"}
-        className="w-full bg-indigo-500 hover:bg-indigo-600 disabled:bg-indigo-300 disabled:cursor-not-allowed text-white font-semibold text-[16px] rounded-xl py-3.5 transition-colors mt-1"
-      >
-        {state === "submitting" ? "Submitting…" : "Submit Recovery Request"}
-      </button>
-
-      <p className="text-[12px] text-gray-400 text-center">🔐 256-bit encrypted · Reviewed by a human before any transfer</p>
-    </form>
+          <Alert>{error}</Alert>
+          <button type="submit" className="btn" disabled={state === "submitting"}>
+            {state === "submitting" ? "Sending…" : "Send my request"}
+          </button>
+          <p className="safe">A person checks every request. Nothing moves until they approve it.</p>
+          <Safe what="Everything here" />
+        </form>
+      </Paper>
+    </Flow>
   );
 }
 
@@ -440,25 +281,13 @@ function AccountRecoveryInner() {
   const newNumber = params.get("newNumber") || "";
   const country = (params.get("country") || "NG").toUpperCase();
 
-  return (
-    <RecoveryCard>
-      <RecoveryForm token={token} prefillNewNumber={newNumber} prefillCountry={country} />
-    </RecoveryCard>
-  );
+  return <RecoveryForm token={token} prefillNewNumber={newNumber} prefillCountry={country} />;
 }
 
 export default function AccountRecoveryPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-[#f0f4f8] flex items-center justify-center">
-          <p className="text-gray-400 text-sm">Loading…</p>
-        </div>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <AccountRecoveryInner />
     </Suspense>
   );
-} 
-
-// redeploy
+}

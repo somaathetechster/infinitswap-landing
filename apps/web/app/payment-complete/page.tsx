@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Loading } from "../../components/flow/Flow";
 import PaymentCompleteClient from "./client";
 
 /**
@@ -13,29 +14,13 @@ import PaymentCompleteClient from "./client";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title:  "Payment Complete — Infinitswap",
+  title:  "Your payment",
   robots: "noindex, nofollow",
 };
 
 export default function PaymentCompletePage() {
   return (
-    <Suspense
-      fallback={
-        <div style={{
-          minHeight: "100dvh",
-          background: "#080706",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "monospace",
-          fontSize: "11px",
-          letterSpacing: "0.14em",
-          color: "#5a5754",
-        }}>
-          LOADING
-        </div>
-      }
-    >
+    <Suspense fallback={<Loading />}>
       <PaymentCompleteClient />
     </Suspense>
   );

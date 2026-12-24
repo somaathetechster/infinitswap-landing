@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCamera } from "../hooks/useCamera";
+import { Alert, FaceWindow } from "../../../components/flow/Flow";
 import { blobToBase64, submitSelfie } from "../lib/biometric";
 
 interface Props {
@@ -82,74 +83,49 @@ export default function SelfieCapture({ sessionId, captureCredential, onCapture,
 
   if (camError && state === "preview") {
     return (
-      <div className="text-center py-6 space-y-4">
-        <div className="text-4xl">📷</div>
-        <p className="text-[14px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 leading-relaxed">
-          ⚠️ {camError}
-        </p>
-      </div>
+      <>
+        <h1 className="askline">We can’t see you yet</h1>
+        <Alert>{camError}</Alert>
+        <button type="button" className="btn" onClick={() => void startCamera()}>
+          Try again
+        </button>
+      </>
     );
   }
 
+  const taken = state !== "preview";
+
   return (
-    <div className="space-y-4">
-      <div className="relative w-full aspect-[4/3] bg-black rounded-xl overflow-hidden">
-        {state === "captured" || state === "uploading" ? (
+    <>
+      <h1 className="askline">{taken ? "Is your face clear?" : "Now a selfie"}</h1>
+      <FaceWindow done={taken ? 1 : 0} cover={state === "uploading" ? "Sending…" : undefined}>
+        {taken ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={stillUrl} alt="Selfie preview" className="w-full h-full object-contain" style={{ transform: "scaleX(-1)" }} />
+          <img src={stillUrl} alt="Your selfie" />
         ) : (
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            autoPlay
-            className="w-full h-full object-contain"
-            style={{ transform: "scaleX(-1)" }}
-          />
+          <video ref={videoRef} muted playsInline autoPlay />
         )}
-        {state === "uploading" && (
-          <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-            <p className="text-white text-[14px] animate-pulse">Uploading…</p>
-          </div>
-        )}
-      </div>
+      </FaceWindow>
+      <p className="count">{taken ? "No blur, no shadow, nothing covering it." : "Look straight at the camera."}</p>
 
-      <p className="text-[13px] text-gray-500 text-center">
-        Position your face in the frame, then take a photo.
-      </p>
-
-      {localError && (
-        <p className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-xl p-3">⚠️ {localError}</p>
-      )}
+      <Alert>{localError}</Alert>
 
       {state === "preview" && (
-        <button
-          type="button"
-          onClick={() => void takePhoto()}
-          className="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-semibold text-[16px] rounded-xl py-3.5 transition-colors"
-        >
-          Take photo
+        <button type="button" className="btn" onClick={() => void takePhoto()}>
+          Take the photo
         </button>
       )}
 
       {(state === "captured" || state === "error") && (
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={retake}
-            className="flex-1 border border-indigo-200 text-indigo-600 rounded-xl py-3 text-[14px] font-medium hover:bg-indigo-50 transition-colors"
-          >
+        <div className="btns side">
+          <button type="button" className="btn second" onClick={retake}>
             Retake
           </button>
-          <button
-            type="button"
-            onClick={() => void usePhoto()}
-            className="flex-1 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold text-[14px] rounded-xl py-3 transition-colors"
-          >
-            Use this photo
+          <button type="button" className="btn" onClick={() => void usePhoto()}>
+            Use this one
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
