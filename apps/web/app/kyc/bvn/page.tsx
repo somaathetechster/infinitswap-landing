@@ -7,15 +7,17 @@
  * Tier 1 KYC with a Driver's License or Voter's Card. Those documents don't
  * carry enough identity data for our provider to issue a dedicated virtual
  * account, so this page collects a BVN or NIN and, on success, returns the
- * permanent NGN account number the user can fund their wallet from.
+ * permanent NGN account number the user can fund their wallet from. Links opened
+ * from web chat (origin=web) return there; all others return to WhatsApp.
  *
  * The look comes from components/flow, shared with kyc/page.tsx.
  */
 
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { returnTarget } from "../lib/returnLink";
 import { forwardableOrigin } from "../lib/origin";
-import { Alert, Flow, Loading, Paper, Picks, Result, Safe, SecretField, Slip, ToWhatsApp } from "../../../components/flow/Flow";
+import { Alert, backLabel, Flow, Loading, Paper, Picks, Result, Safe, SecretField, Slip, ToWhatsApp } from "../../../components/flow/Flow";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -67,6 +69,8 @@ type AccountDetails = {
 };
 
 function AccountReadyScreen({ account, waLink }: { account: AccountDetails; waLink: string }) {
+  const origin = useSearchParams().get("origin");
+  const ret = returnTarget(origin, waLink);
   return (
     <Result sky="morning" from="dusk" title="Your account is ready" help="I need help with my account number.">
       <div>
@@ -75,7 +79,7 @@ function AccountReadyScreen({ account, waLink }: { account: AccountDetails; waLi
       </div>
       <Slip rows={[["Bank", account.bankName], ["Name", account.accountName]]} />
       <p>Send naira here from any Nigerian bank and it goes into your Infinitswap wallet.</p>
-      <ToWhatsApp href={waLink} />
+      <ToWhatsApp href={ret.href} label={backLabel(origin)} />
     </Result>
   );
 }

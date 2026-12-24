@@ -6,11 +6,11 @@
  * /account-recovery (and anything else that needs to re-verify identity)
  * never drift out of sync with each other.
  *
- * apps/web/app/kyc/page.tsx should import COUNTRY_CONFIG and
- * validateIdClientSide from here instead of defining its own copies.
+ * Both pages import COUNTRY_CONFIG and validateIdClientSide from here. Add a
+ * country or an ID type here only, never in a page.
  */
 
-export function validateIdClientSide(docType: string, idNumber: string): string | null {
+export function validateIdClientSide(docType: string, idNumber: string, countryCode = "NG"): string | null {
   const clean = idNumber.trim().replace(/\s/g, "").toUpperCase();
   if (!clean) return "Please enter your ID number.";
 
@@ -40,6 +40,11 @@ export function validateIdClientSide(docType: string, idNumber: string): string 
     }
 
     case "DRIVERS_LICENSE": {
+      // The 14-character format is Nigerian. Uganda and Rwanda share this docType.
+      if (countryCode === "UG" || countryCode === "RW") {
+        if (clean.length < 6) return "Please enter your full driver's license number.";
+        return null;
+      }
       if (clean.length !== 14) return `Driver's License must be 14 characters. You entered ${clean.length}.`;
       if (!/^[A-Z]{3}[A-Z0-9]{11}$/.test(clean))
         return "Driver's License must start with a 3-letter state code (e.g. LAG, ABJ).";
@@ -86,16 +91,47 @@ export function validateIdClientSide(docType: string, idNumber: string): string 
       return null;
     }
 
+    case "KENYA_NATIONAL_ID": {
+      if (!/^\d+$/.test(clean)) return "Kenya National ID must contain digits only.";
+      if (clean.length < 7 || clean.length > 9)
+        return `Kenya National ID must be 7–9 digits. You entered ${clean.length}.`;
+      return null;
+    }
+
+    case "PASSPORT":
+    case "KENYA_PASSPORT": {
+      if (clean.length < 6) return "Please enter your full passport number.";
+      return null;
+    }
+
+    case "NATIONAL_ID": {
+      if (clean.length < 6) return "Please enter your full national ID number.";
+      return null;
+    }
+
     default:
       return null;
   }
 }
 
-export type IdTypeOption = { value: string; label: string; hint: string };
+export type IdTypeOption = { value: string; label: string; hint?: string };
+
+/** Uganda and Rwanda verify with a photo of one of these, not with an ID number. */
+export const IMAGE_DOC_TYPES: IdTypeOption[] = [
+  { value: "NATIONAL_ID", label: "National ID" },
+  { value: "PASSPORT", label: "Passport" },
+  { value: "DRIVERS_LICENSE", label: "Driver’s license" },
+];
 
 export const COUNTRY_CONFIG: Record<
   string,
-  { label: string; tier1: IdTypeOption[]; tier2: string[] }
+  {
+    label: string;
+    tier1: IdTypeOption[];
+    tier2: string[];
+    /** Also accepted on /account-recovery, where a person checks every request, but not on /kyc. */
+    recoveryOnly?: IdTypeOption[];
+  }
 > = {
   NG: {
     label: "Nigeria",
@@ -110,6 +146,9 @@ export const COUNTRY_CONFIG: Record<
         label: "NIN (National Identification Number)",
         hint: "11 digits — found on your NIN slip, NIMC card, or dial *346# to retrieve it",
       },
+    ],
+    tier2: ["Utility Bill", "Bank Statement", "Lease Agreement"],
+    recoveryOnly: [
       {
         value: "VOTER_ID",
         label: "Voter's Card (PVC)",
@@ -121,7 +160,6 @@ export const COUNTRY_CONFIG: Record<
         hint: "14 characters — 3-letter state code followed by 11 characters (e.g. LAG12345678901)",
       },
     ],
-    tier2: ["Utility Bill", "Bank Statement", "Lease Agreement"],
   },
   GH: {
     label: "Ghana",
@@ -149,4 +187,38 @@ export const COUNTRY_CONFIG: Record<
     tier1: [{ value: "SA National ID", label: "SA National ID", hint: "13 digits — your green ID book or smart ID card number" }],
     tier2: ["Utility Bill", "Bank Statement", "Lease Agreement"],
   },
+  KE: {
+    label: "Kenya",
+    tier1: [
+      {
+        value: "KENYA_NATIONAL_ID",
+        label: "National ID ⭐ Recommended",
+        hint: "7–9 digits — found on your national ID card",
+      },
+      {
+        value: "KENYA_PASSPORT",
+        label: "Passport",
+        hint: "Alphanumeric — found on the photo page of your passport",
+      },
+    ],
+    tier2: ["Utility Bill", "Bank Statement", "Lease Agreement"],
+  },
+  UG: {
+    label: "Uganda",
+    tier1: [],
+    tier2: ["Utility Bill", "Bank Statement", "Lease Agreement"],
+    recoveryOnly: IMAGE_DOC_TYPES,
+  },
+  RW: {
+    label: "Rwanda",
+    tier1: [],
+    tier2: ["Utility Bill", "Bank Statement", "Lease Agreement"],
+    recoveryOnly: IMAGE_DOC_TYPES,
+  },
 };
+
+/** Every ID a person can give when recovering an account. */
+export function recoveryIdTypes(countryCode: string): IdTypeOption[] {
+  const country = COUNTRY_CONFIG[countryCode] ?? COUNTRY_CONFIG["NG"]!;
+  return [...country.tier1, ...(country.recoveryOnly ?? [])];
+}

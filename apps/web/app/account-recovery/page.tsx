@@ -22,7 +22,7 @@
 import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Alert, Field, FilePreview, Flow, Loading, Paper, Picks, Result, Safe, SecretField, Slip, ToWhatsApp } from "../../components/flow/Flow";
-import { COUNTRY_CONFIG, validateIdClientSide } from "../../lib/identity-verification";
+import { COUNTRY_CONFIG, recoveryIdTypes, validateIdClientSide } from "../../lib/identity-verification";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://infinitswap-api.onrender.com";
 const WA_BUSINESS_NUMBER = "447860028474";
@@ -110,8 +110,7 @@ function RecoveryForm({
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
 
-  const config = COUNTRY_CONFIG[countryCode] ?? COUNTRY_CONFIG["NG"]!;
-  const idTypes = config.tier1;
+  const idTypes = recoveryIdTypes(countryCode);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,7 +122,7 @@ function RecoveryForm({
       return setError("Old and new numbers can't be the same. If you still have access to this number, no recovery is needed.");
     if (!docType) return setError("Please select an ID type.");
 
-    const clientError = validateIdClientSide(docType, idNumber);
+    const clientError = validateIdClientSide(docType, idNumber, countryCode);
     if (clientError) return setError(clientError);
     if (!govIdFile) return setError("Please upload a photo or scan of your government ID.");
     if (!confirmed) return setError("Please confirm that the information provided is accurate.");
@@ -250,7 +249,7 @@ function RecoveryForm({
               placeholder="Type it here"
               autoComplete="off"
               spellCheck={false}
-              inputMode={docType === "BVN" || docType === "NIN" || docType === "SSNIT" ? "numeric" : "text"}
+              inputMode={docType === "BVN" || docType === "NIN" || docType === "SSNIT" || docType === "KENYA_NATIONAL_ID" ? "numeric" : "text"}
               className="secret"
             />
           </SecretField>
