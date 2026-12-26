@@ -1654,11 +1654,6 @@ html.menu-open {
   #boards h3 {
     color: #fff;
     font-size: clamp(24px, 2.4vw, 38px);
-    margin-bottom: 6px;
-  }
-  .boardlede {
-    color: rgba(255, 255, 255, 0.62);
-    font-size: clamp(14px, 1.3vw, 17px);
     margin-bottom: clamp(20px, 2.4vw, 34px);
   }
   #boards ul {

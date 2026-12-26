@@ -352,8 +352,7 @@ export function Evening({ title = 'Good evening. It’s all sorted.' }: Head) {
         </div>
         {partners.length >= 3 ? (
           <div id="boards">
-            <h3>Partners</h3>
-            <p className="boardlede">The infrastructure we build on.</p>
+            <h3>Our partners</h3>
             <ul>
               {partners.map((p) => (
                 <li className="shopb" key={p.name} style={{ '--b': p.bg ?? '#ffffff' } as React.CSSProperties}>
