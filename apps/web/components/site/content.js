@@ -8,8 +8,15 @@ export const LINKS = {
   login: 'https://merchant.infinitswap.ai/login',
   demo: 'https://merchant.infinitswap.ai/book-demo',
 };
-// Partner logos. The shop signs only appear once at least three are here: {name:'...',logo:'/site/partners/x.svg'}
-export const PARTNERS = [];
+// Partner logos. The partner wall only appears once at least three are here.
+// `bg` is the tile colour: each logo sits on its own brand background, never recoloured.
+export const PARTNERS = [
+  { name: 'Reloadly', logo: '/site/partners/reloadly.png', bg: '#ffffff' },
+  { name: 'Flutterwave', logo: '/site/partners/flutterwave.svg', bg: '#ffffff' },
+  { name: 'PAJ Cash', logo: '/site/partners/paj-cash.png', bg: '#0061ed' },
+  { name: 'Honeycoin', logo: '/site/partners/honeycoin.png', bg: '#ffffff' },
+  { name: 'Root', logo: '/site/partners/root.png', bg: '#181818' },
+];
 export const FLAG_NAMES = [
   ['Nigeria', 'Naira'],
   ['Ghana', 'Cedi'],

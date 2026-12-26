@@ -314,8 +314,7 @@ export function Developers({
 }
 
 export function Evening({ title = 'Good evening. It’s all sorted.' }: Head) {
-  const partners = PARTNERS as { name: string; logo: string }[];
-  const signs = ['#ffffff', '#ffb8dc', '#9ccbff', '#ffffff', '#ffb8dc', '#9ccbff'];
+  const partners = PARTNERS as { name: string; logo: string; bg?: string }[];
   return (
     <section className="s" id="evening" data-sky="3,3.5">
       <Heading title={title} />
@@ -353,10 +352,11 @@ export function Evening({ title = 'Good evening. It’s all sorted.' }: Head) {
         </div>
         {partners.length >= 3 ? (
           <div id="boards">
-            <h3>The companies behind each payment</h3>
+            <h3>Partners</h3>
+            <p className="boardlede">The infrastructure we build on.</p>
             <ul>
-              {partners.map((p, i) => (
-                <li className="shopb" key={p.name} style={{ '--b': signs[i % signs.length] } as React.CSSProperties}>
+              {partners.map((p) => (
+                <li className="shopb" key={p.name} style={{ '--b': p.bg ?? '#ffffff' } as React.CSSProperties}>
                   <span>
                     <img src={p.logo} alt={p.name} loading="lazy" />
                   </span>
@@ -366,7 +366,7 @@ export function Evening({ title = 'Good evening. It’s all sorted.' }: Head) {
           </div>
         ) : (
           <div className="ground" aria-hidden="true">
-            {signs.slice(0, 5).map((c, i) => (
+            {[0, 1, 2, 3, 4].map((i) => (
               <i key={i} />
             ))}
           </div>
