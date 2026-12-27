@@ -25,7 +25,7 @@ import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 import { useCamera } from "../hooks/useCamera";
 import { Alert, FaceWindow } from "../../../components/flow/Flow";
 import { getFaceLandmarker } from "../lib/faceLandmarker";
-import { challengeMet, computeMetrics, type Pt } from "../lib/livenessDetect";
+import { challengeMet, computeMetrics, EAR_BLINK, PITCH_DEG, YAW_DEG, type Pt } from "../lib/livenessDetect";
 import {
   blobToBase64,
   getChallenges,
@@ -122,6 +122,10 @@ export default function LivenessChallenge({ sessionId, captureCredential, onComp
     runStartedRef.current = true;
 
     let cancelled = false;
+    // Throttle for the permanent per-frame head-pose log (see below). Logging on
+    // every animation frame (~60fps) would flood; ~250ms keeps it readable and is
+    // enough to diagnose a stuck gesture after the fact.
+    let lastLogAt = 0;
 
     const finishAll = async () => {
       cancelled = true;
@@ -170,11 +174,14 @@ export default function LivenessChallenge({ sessionId, captureCredential, onComp
       lastTsRef.current = ts;
 
       let landmarks: Pt[] | undefined;
+      let poseMatrix: Float32Array | number[] | undefined;
       try {
         const result = landmarker.detectForVideo(video, ts);
         landmarks = result?.faceLandmarks?.[0] as Pt[] | undefined;
+        poseMatrix = result?.facialTransformationMatrixes?.[0]?.data;
       } catch {
         landmarks = undefined;
+        poseMatrix = undefined;
       }
 
       if (!landmarks) {
@@ -186,7 +193,7 @@ export default function LivenessChallenge({ sessionId, captureCredential, onComp
         setFaceVisible(true);
         const challenge = challenges.challenges[indexRef.current];
         if (challenge) {
-          const m = computeMetrics(landmarks);
+          const m = computeMetrics(landmarks, poseMatrix);
 
           let satisfied: boolean;
           if (challenge === "HOLD_STILL") {
@@ -197,6 +204,25 @@ export default function LivenessChallenge({ sessionId, captureCredential, onComp
             satisfied = challengeMet(challenge, m);
           }
           setMet(satisfied);
+
+          // Permanent diagnostic (not a one-off build): throttled per-frame
+          // head-pose log so a gesture that stops completing leaves its numbers
+          // behind. No PII — only angles/thresholds, rounded. Mirrors the
+          // backend's liveness.frame_check line.
+          if (now - lastLogAt > 250) {
+            lastLogAt = now;
+            // eslint-disable-next-line no-console
+            console.info("[liveness.frame]", {
+              challenge,
+              pitchDeg: Number.isFinite(m.pitchDeg) ? Math.round(m.pitchDeg * 10) / 10 : null,
+              yawDeg: Number.isFinite(m.yawDeg) ? Math.round(m.yawDeg * 10) / 10 : null,
+              ear: Math.round(m.ear * 1000) / 1000,
+              pitchThreshDeg: PITCH_DEG,
+              yawThreshDeg: YAW_DEG,
+              earThresh: EAR_BLINK,
+              met: satisfied,
+            });
+          }
 
           if (challenge === "BLINK") {
             // A blink is transient — confirm on the first frame that meets it.

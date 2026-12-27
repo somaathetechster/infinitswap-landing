@@ -43,6 +43,10 @@ export function getFaceLandmarker(): Promise<FaceLandmarker> {
           baseOptions: { modelAssetPath: MODEL_URL, delegate },
           runningMode: "VIDEO",
           numFaces: 1,
+          // Needed for real head-pose pitch/yaw in livenessDetect.ts. Without it
+          // result.facialTransformationMatrixes is empty and the TURN_* gestures
+          // fall back to no pose (never satisfied).
+          outputFacialTransformationMatrixes: true,
         });
       try {
         return await create("GPU");
