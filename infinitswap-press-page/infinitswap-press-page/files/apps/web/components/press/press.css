@@ -1,0 +1,347 @@
+/* /press only. Everything is inside .ixpress. The guidelines below it have their own file, guide.css. */
+.ixpress {
+  --ink: #070b3d;
+  --blue: #0827dc;
+  --pink: #fe009c;
+  --day: #edf2ff;
+  --body: 'Familjen Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --head: 'Protest Strike', 'Arial Black', sans-serif;
+  --pad: clamp(20px, 5vw, 88px);
+  color: var(--ink);
+  background: #fff;
+  font: 500 18px/1.45 var(--body);
+  -webkit-font-smoothing: antialiased;
+  > .skip {
+    position: fixed;
+    z-index: 20;
+    left: 12px;
+    top: -80px;
+    background: #fff;
+    padding: 12px 18px;
+    border-radius: 6px;
+  }
+  > .skip:focus {
+    top: 12px;
+  }
+  .top,
+  .part {
+    padding: clamp(56px, 7vw, 112px) var(--pad);
+    scroll-margin-top: 0;
+  }
+  .top {
+    background: url(/site/sky/noon.webp) center/cover;
+    padding-top: clamp(130px, 13vw, 210px);
+  }
+  .top h1,
+  .part > h2 {
+    font: 400 clamp(38px, 5vw, 80px) / 0.98 var(--head);
+    text-wrap: balance;
+  }
+  .top h1 {
+    font-size: clamp(52px, 9.4vw, 160px);
+    line-height: 0.9;
+    letter-spacing: -0.015em;
+  }
+  .top p {
+    font-size: clamp(19px, 1.7vw, 26px);
+    line-height: 1.3;
+    max-width: 24em;
+    margin: clamp(16px, 2vw, 28px) 0 clamp(22px, 2.6vw, 36px);
+  }
+  .part > h2 {
+    margin-bottom: clamp(26px, 3.4vw, 52px);
+  }
+  .part.day {
+    background: var(--day);
+  }
+  .part.blue {
+    background: var(--blue);
+    color: #fff;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .act {
+    display: inline-flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 22px;
+    border-radius: 4px;
+    background: var(--blue);
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .act.paper {
+    background: #fff;
+    color: var(--blue);
+  }
+  .act.pink,
+  .act:hover {
+    background: var(--pink);
+    color: var(--ink);
+  }
+  .act.pink:hover {
+    background: #fff;
+  }
+  .act:active {
+    transform: translateY(2px);
+  }
+  .top :focus-visible,
+  .part :focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  .part.blue :focus-visible {
+    outline-color: #fff;
+  }
+  /* logo picker */
+  .picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 64px);
+  }
+  .view {
+    display: grid;
+    place-items: center;
+    min-height: clamp(260px, 38vw, 580px);
+    padding: 9%;
+    transition: background-color 0.25s;
+  }
+  .on-day {
+    background: var(--day);
+  }
+  .on-navy {
+    background: var(--ink);
+  }
+  .on-blue {
+    background: var(--blue);
+  }
+  .on-paper {
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px #c4d0ee;
+  }
+  .on-sky {
+    background: url(/site/sky/afternoon.webp) center/cover;
+  }
+  .view img {
+    width: min(100%, 560px);
+    height: auto;
+  }
+  .view img.is-stacked {
+    width: min(82%, 400px);
+  }
+  .view img.is-symbol {
+    width: min(46%, 230px);
+  }
+  .view img.is-icon {
+    width: min(58%, 270px);
+    border-radius: 22%;
+  }
+  .choose {
+    display: grid;
+    gap: 30px;
+    align-content: center;
+  }
+  fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  legend,
+  .get {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    padding: 0;
+  }
+  .shapes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choose label {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+  .choose input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .choose label span {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-weight: 600;
+  }
+  .shapes label span {
+    padding: 0 16px;
+    background: var(--day);
+    border-radius: 4px;
+  }
+  .shapes label:hover span {
+    background: #d5e0ff;
+  }
+  .shapes input:checked + span {
+    background: var(--blue);
+    color: #fff;
+  }
+  .colours label:hover span {
+    color: var(--blue);
+  }
+  .colours input:checked + span {
+    font-weight: 700;
+  }
+  .colours i {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px #aebcec;
+  }
+  .colours input:checked + span i {
+    box-shadow:
+      0 0 0 3px #fff,
+      0 0 0 6px var(--blue);
+  }
+  .choose input:focus-visible + span {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+  }
+  i.two {
+    background: linear-gradient(145deg, #00a3ff 32%, #5a27ff 50%, #fe009c 68%);
+  }
+  i.edge {
+    border: 5px solid var(--ink);
+  }
+  i.white {
+    background: #fff;
+  }
+  i.blue {
+    background: var(--blue);
+  }
+  i.navy {
+    background: var(--ink);
+  }
+  i.black {
+    background: #000;
+  }
+  .files {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .files a {
+    display: block;
+    padding: 14px 16px;
+    background: var(--blue);
+    color: #fff;
+    border-radius: 4px;
+    text-decoration: none;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  .files b {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .files a:hover {
+    background: var(--pink);
+    color: var(--ink);
+  }
+  /* words */
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: clamp(28px, 5vw, 80px);
+  }
+  .copies {
+    display: grid;
+    gap: 16px;
+  }
+  .copy {
+    background: #fff;
+    border-radius: 4px;
+    padding: clamp(18px, 2vw, 30px);
+  }
+  .copy > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 6px;
+  }
+  .part h3 {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .copy p {
+    font-size: clamp(18px, 1.5vw, 22px);
+    line-height: 1.4;
+  }
+  .copy button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--day);
+    color: var(--blue);
+    font: 700 16px/1.2 var(--body);
+    cursor: pointer;
+  }
+  .copy button:hover {
+    background: var(--blue);
+    color: #fff;
+  }
+  dl > div {
+    padding: 16px 0;
+    border-bottom: 2px solid #cfdafb;
+  }
+  dt {
+    font-weight: 700;
+  }
+  dd {
+    margin: 0;
+  }
+  .part > .three {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(28px, 4vw, 64px);
+  }
+  .part > .three h3 {
+    font: 400 clamp(26px, 2.2vw, 36px) / 1.05 var(--head);
+    margin-bottom: 10px;
+  }
+  .part > .three .act {
+    margin-top: 18px;
+    padding: 0 18px;
+  }
+  @media (max-width: 900px) {
+    .picker,
+    .pair,
+    .part > .three {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 480px) {
+    .files {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .acts .act {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+}
