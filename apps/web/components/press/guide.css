@@ -1,0 +1,67 @@
+/* Brand guidelines on /press. Everything is inside .bk so it cannot touch another page. */
+@keyframes bk-ln{0%{stroke-dashoffset:1}48%,56%{stroke-dashoffset:0}100%{stroke-dashoffset:-1.01}}
+@keyframes bk-sh{0%,15%{transform:none}33%,85%{transform:translateY(-92%)}100%{transform:none}}
+@keyframes bk-pr{0%,40%,56%,100%{transform:none;background:var(--blue)}46%,50%{transform:translateY(2px);background:#051a9c}}
+@keyframes bk-dr{to{background-position:100% 90%}}
+.bk{
+&{--ink:#070b3d;--blue:#0827dc;--pink:#fe009c;--day:#edf2ff}
+*,*::before,*::after{box-sizing:border-box}
+*{min-width:0;margin:0}
+section{scroll-margin-top:54px}
+&{background:#fff;color:var(--ink);font:500 18px/1.45 "Familjen Grotesk",Arial,sans-serif;overflow-x:clip}
+h2,.ps,.amt{font-family:"Protest Strike","Arial Black",sans-serif;font-weight:400;line-height:1.02}
+h2{font-size:clamp(36px,4.6vw,72px);max-width:17em;text-wrap:balance}
+h3{font-weight:700;font-size:20px;line-height:1.25}
+img,svg{display:block;max-width:100%}figure{display:flex;flex-direction:column}
+.scroll{position:sticky;top:0;z-index:9;display:flex;gap:4px;overflow-x:auto;background:var(--ink);padding:5px max(16px,4vw)}
+.scroll a{flex:none;color:#fff;text-decoration:none;font-weight:600;font-size:16px;padding:10px 12px;border-radius:4px}.scroll a:hover{background:var(--blue)}.scroll a:focus-visible{outline:3px solid var(--pink)}
+.pg{position:relative;overflow:hidden;background:center/cover}
+.in{max-width:1440px;margin:auto;padding:clamp(48px,6vw,88px) max(16px,5vw);display:flex;flex-direction:column;gap:clamp(28px,3.2vw,48px)}
+.lead{font-size:clamp(18px,1.5vw,22px);max-width:62ch;margin-top:16px}
+.small{font-size:16px;opacity:.85}
+.pale{background-color:var(--day)}.navy{background-color:var(--ink);color:#fff}.blue{background-color:var(--blue);color:#fff}
+.dusk{background-image:url(/site/sky/dusk.webp);color:#fff}.sky{background-image:url(/site/sky/afternoon.webp);color:var(--ink)}
+.night,.night2{background-image:url(/site/sky/night.webp);color:#fff}.night2{background-image:linear-gradient(#070b3d,#070b3d)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,80px)}.mid{align-items:center}
+.txt{display:grid;gap:12px;align-content:start}.txt p{max-width:58ch}.txt h3:not(:first-child){margin-top:12px}
+.cover{background-image:url(/site/hero-wide.webp);background-position:50% 100%;color:#fff;aspect-ratio:16/9;max-height:100vh;width:100%}
+.cover .in{align-items:center;text-align:center;gap:12px;padding-top:clamp(18px,2.6vw,40px)}.cover .logo{height:clamp(30px,3vw,46px);margin-bottom:clamp(4px,1.2vw,20px)}
+.cover h2{font-size:clamp(40px,7vw,108px)}.cover p{font-size:clamp(17px,1.7vw,25px);font-weight:600}
+.traits{display:grid;align-content:start}.traits p{display:grid;grid-template-columns:5.2em 1fr;align-items:baseline;gap:16px;padding:14px 0;border-bottom:2px solid var(--day)}.traits b{font:400 30px/1 "Protest Strike";color:var(--blue)}
+.ppl{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(6px,2vw,28px)}.face{border-radius:50%;width:100%}
+.big{display:grid;place-items:center}.big img{height:min(60vh,560px)}
+dl{display:grid;gap:2px;margin:6px 0}dt{font-weight:700;padding-left:34px;position:relative}dt::before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:50%;background:var(--c)}dd{padding-left:34px;margin:0 0 10px}
+.vers{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.vers figure{background:var(--day);padding:22px;gap:20px;min-height:300px;justify-content:space-between}.vers .w2{grid-column:span 2}.vers img{margin:auto;height:130px}.vers .w2 img{height:auto;width:min(82%,440px)}.vers .blue{background:var(--blue)}.vers .pink{background:var(--pink)}.vers .pink figcaption{color:var(--ink)}figcaption{font-size:16px}
+.tiles span{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:auto 0}.vers .tiles img{height:auto;border-radius:22%}
+.clear{gap:22px}.zone{position:relative;background:#fff;padding:7.92%}.zone img{width:100%;outline:1.5px solid #9fb2ff}.zone::after{content:"";position:absolute;inset:0;border:2px dashed var(--pink)}
+.sizes{display:grid;gap:14px}.sizes p{max-width:46ch}.sizes p span{display:block;margin-bottom:4px}.sizes span img{width:90px}.sizes .s img{width:auto;height:16px}.sizes h3:not(:first-child){margin-top:14px}
+.lock{display:flex;align-items:center;gap:24px;background:#fff;padding:24px}.lock img{width:210px}.lock i{width:1.5px;height:50px;background:#9fb2ff}.lock span{font:700 28px/1 Arial,sans-serif;color:#7d8acb}
+.where{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.where figure{height:clamp(170px,19vw,270px);padding:18px;box-shadow:inset 0 0 0 1.5px #d0dbfb}.where div{flex:1;display:grid;place-items:center}.where img{width:min(270px,80%)}.where figcaption{font-weight:700}
+.never{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.never figure{background:#fff;color:var(--ink)}.never div{height:clamp(150px,15vw,218px);display:grid;place-items:center;overflow:hidden}.never svg{height:clamp(120px,12vw,175px)}.never figcaption{flex:1;background:var(--pink);font-weight:700;padding:10px 14px}
+.ser{font:italic 700 clamp(22px,2.4vw,36px)/1 Georgia,serif;color:var(--blue)}.busy{background:#7c1de8;width:100%;height:100%;display:grid;place-items:center}.busy img,.crowd img{width:170px}.crowd em{display:block;background:var(--blue);color:#fff;font:700 27px/1.1 Arial;padding:3px 8px;margin-top:-6px}
+.cols{display:grid;grid-template-columns:3.4fr .95fr 1.5fr 1.7fr 1.2fr;height:clamp(330px,30vw,440px)}.cols>div{padding:22px 18px;display:flex;flex-direction:column;gap:10px}.cols .v{margin-top:auto;font-size:16px;font-weight:700}.cols p{font-size:16px}.g4{box-shadow:inset 0 0 0 1.5px #d0dbfb}.g1 h3{font:400 clamp(28px,3vw,48px)/1 "Protest Strike"}.g1 p{font-size:18px}
+.cnote{display:grid;grid-template-columns:1fr 1fr;gap:20px 64px}
+.jobs{display:grid;gap:24px}.jobs p{display:grid;grid-template-columns:126px 1fr;column-gap:20px;align-items:center}.jobs p>span{grid-row:span 2}.jobs b{align-self:end}
+.btn{display:inline-grid;place-items:center;background:var(--blue);color:#fff;font-weight:700;height:48px;padding:0 20px;border-radius:5px;width:max-content}.need{background:var(--pink);font-weight:700;width:40px;height:40px;display:grid;place-items:center;border-radius:3px}.st{display:flex;align-items:center;gap:9px;font-weight:700}.st i{background:var(--blue);color:#fff;border-radius:3px;padding:3px;width:26px;height:26px}.st svg{width:20px}.noc{display:flex;gap:6px;position:relative;width:max-content}.noc i{width:30px;height:30px;border-radius:50%}.noc::after{content:"";position:absolute;left:-6px;right:-6px;top:13px;height:4px;background:var(--ink);transform:rotate(-14deg)}
+.scr{width:100%;box-shadow:0 0 0 1px #c4d0ee}
+.spec{margin-bottom:24px;height:2.3em}.ps{font-size:clamp(46px,7vw,112px)}.fg{font-size:clamp(28px,3.5vw,54px);font-weight:700;line-height:1.15;height:auto;min-height:clamp(106px,16.1vw,258px);display:flex;flex-direction:column;justify-content:flex-end}.blue .two p:not(.spec){max-width:46ch;margin-top:8px}
+.cur{font:400 clamp(26px,3.3vw,50px)/1.15 "Protest Strike";word-spacing:.35em;border-top:2px solid #2a47ea;padding-top:24px}
+.skies{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.skies figure{background:center/cover;height:clamp(320px,31vw,450px);padding:20px;justify-content:flex-end;gap:6px;box-shadow:0 0 0 4px #fff}.skies h3{font:400 30px/1 "Protest Strike"}
+.street{background-image:url(/site/sky/noon.webp)}.street .in{padding-bottom:0}.three{display:grid;grid-template-columns:1fr 1fr 1fr 250px;gap:32px}.three p{margin-top:6px}.shops{display:grid;grid-template-columns:repeat(7,1fr);align-items:end}.shop{width:100%;height:auto;overflow:visible}.shop .shutter{transform:translateY(-140px)}.ground{height:46px;background:#dfe7ff;border-top:9px solid #c3d0f3}
+.rc{background:#fff;padding:16px 18px 24px;align-self:start;transform:rotate(3deg);--z:7px;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 100%}.rc small{font-size:16px;font-weight:700}.rc .amt{display:block;font-size:38px;color:var(--pink);margin:2px 0 8px}.rc p{display:flex;justify-content:space-between;border-top:1px solid #d0dbfb;padding:5px 0;margin:0;font-size:16px}.bars{display:block;height:28px;margin-top:8px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,#0000 2px 5px,var(--ink) 5px 6px,#0000 6px 8px,var(--ink) 8px 12px,#0000 12px 14px)}
+.icons{display:grid;grid-template-columns:repeat(8,1fr);gap:30px 12px}.icons figure{align-items:center;gap:12px;text-align:center}.icons svg{width:56px;height:56px;color:var(--blue)}.icons figcaption{font-weight:600}
+.voice{display:grid;grid-template-columns:repeat(4,1fr);gap:28px}.voice div{display:grid;grid-template-rows:auto auto auto;align-content:start;gap:16px}.voice h3{font:400 28px/1.05 "Protest Strike";min-height:2.1em;display:flex;align-items:end}.yes{background:#fff;color:var(--ink);border-radius:20px 20px 20px 4px;padding:18px 20px;font-weight:700;font-size:20px;line-height:1.3}.no{text-decoration:line-through;text-decoration-thickness:2px;padding:0 20px;font-weight:600}
+table{border-collapse:collapse;width:100%;align-self:start}th,td{text-align:left;padding:13px 14px 13px 0;border-bottom:2px solid var(--day)}th{font-size:20px;color:var(--blue)}td:first-child{font-weight:700}td:last-child{color:#4a5285}
+.mot{display:grid;grid-template-columns:repeat(4,1fr);gap:36px}.mot>div{display:grid;grid-template-rows:210px auto auto;gap:8px;justify-items:start}.mot>div>:first-child{align-self:center}.fill{height:180px}.ln{fill:none;stroke:#fff;stroke-width:86;stroke-linejoin:round;stroke-dasharray:1 1.02;stroke-dashoffset:.32;animation:bk-ln 1.9s cubic-bezier(.5,.1,.3,1) infinite}
+.sh{width:170px;height:170px;background:#bcd4ff;border:10px solid var(--blue);position:relative;overflow:hidden;display:grid;place-items:center}.sh b{font:400 40px "Protest Strike";color:var(--blue)}.sh i{position:absolute;inset:0;transform:translateY(-62%);background:repeating-linear-gradient(#c4d0ee 0 16px,#93a2d6 16px 19px);border-bottom:12px solid var(--ink);animation:bk-sh 4s cubic-bezier(.3,1.1,.4,1) infinite}
+.press{height:64px;font-size:24px;padding:0 40px;animation:bk-pr 2s infinite}
+.drift{width:100%;height:170px;background:url(/site/sky/noon.webp) 0 90%/150% auto;animation:bk-dr 30s ease-in-out infinite alternate}
+.use{display:grid;grid-template-columns:repeat(24,1fr);gap:16px}.use figure{gap:8px}.use figcaption{font-weight:600}.use img{width:100%}.u1,.u2,.u3,.u4{grid-column:span 9}.u1,.u2{order:1}.u5{grid-column:span 3;order:1}.u3,.u4{order:3}
+.end{width:min(420px,80%);margin-top:12px}
+@media(min-width:901px){.u1{grid-area:1/1/2/10}.u2{grid-area:1/10/2/19}.u3{grid-area:2/1/3/10}.u4{grid-area:2/10/3/19}.u5{grid-area:1/19/2/25}.u5+.u5{grid-area:2/19/3/25}.u5 img{height:0;min-height:100%;object-fit:cover;object-position:top}}
+@media(max-width:900px){.two,.cnote{grid-template-columns:1fr}.vers,.never,.voice,.mot,.where{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr;height:auto}.g1{min-height:230px}.skies{grid-template-columns:1fr}.skies figure{height:180px}.three{grid-template-columns:1fr 1fr}.shops{grid-template-columns:repeat(4,1fr);overflow:hidden}.shops>svg:nth-child(n+5){display:none}.icons{grid-template-columns:repeat(4,1fr)}.big img{height:300px}.use{grid-template-columns:1fr 1fr}.use figure{grid-column:auto}.fg{min-height:0}.voice h3{min-height:0}}
+@media(max-width:600px){&{font-size:17px}.vers .w2{grid-column:span 2}.vers figure{min-height:210px;padding:14px}.vers img{height:96px}.voice,.three,.mot{grid-template-columns:1fr}.mot>div{grid-template-rows:auto}.shops{grid-template-columns:repeat(2,1fr)}.shops>svg:nth-child(n+3){display:none}.icons{grid-template-columns:repeat(3,1fr)}.cover{aspect-ratio:auto;height:560px;background-size:auto 72%;background-color:#2e7fdf;background-repeat:no-repeat}.traits p{grid-template-columns:1fr;gap:4px}.ppl>svg:nth-child(n+6){display:none}.ppl{grid-template-columns:repeat(5,1fr)}.lock{padding:16px;gap:14px}.lock img{width:150px}.lock span{font-size:20px}.jobs p{grid-template-columns:104px 1fr}.use{grid-template-columns:1fr}.u5{display:none}.never figcaption{flex:1;font-size:15px}.btn{padding:0 14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+b{font-weight:700}
+}

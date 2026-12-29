@@ -58,6 +58,7 @@ export function SiteFooter() {
           <b>Company</b>
           <a href="/about">About</a>
           <a href="/campusambassador">Campus ambassadors</a>
+          <a href="/press">Press and media</a>
           <a href="/about#contact">Contact</a>
           <a href="mailto:support@infinitswap.ai">support@infinitswap.ai</a>
         </nav>

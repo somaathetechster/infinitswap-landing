@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ['/developers', 0.9],
     ['/about', 0.6],
     ['/campusambassador', 0.5],
+    ['/press', 0.5],
     ['/legal/privacy', 0.3],
     ['/legal/terms', 0.3],
     ['/legal/refund', 0.3],
